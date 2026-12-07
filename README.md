@@ -1,5 +1,27 @@
 # React + Vite
 
+## Backend API
+
+Production builds default to the API Gateway HTTP API configured in
+`src/config/api.js`. It supports health checks and ESPN team/roster proxies only,
+not the old database-backed routes.
+
+Set `VITE_API_BASE_URL` to override the API address. For local testing against
+AWS, add this to the ignored `.env.development.local` file and restart Vite:
+
+```dotenv
+VITE_API_BASE_URL=https://38eh5u4p7h.execute-api.us-east-1.amazonaws.com
+```
+
+Without an override, local development uses the local Express server on port
+3001. Vite embeds API addresses at build time, so changing a hosting environment
+variable requires a new frontend deployment.
+
+API Gateway CORS must allow the exact frontend origin, including
+`https://www.sportsync.cc` for production and `http://localhost:5173` for local
+development. Origins do not include a trailing slash. Keep the old Beanstalk
+deployment workflow disabled.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

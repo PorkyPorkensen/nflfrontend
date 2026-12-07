@@ -9,8 +9,8 @@ const isLocalhost = ['localhost', '127.0.0.1'].includes(window.location.hostname
 const API_BASE_URLS = {
   // Local Express.js backend
   local: `http://${window.location.hostname}:3001`,
-  // Production AWS Elastic Beanstalk backend (via custom domain with HTTPS)
-  production: 'https://api.sportsync.club',
+  // Production API Gateway HTTP API backed by the ESPN proxy Lambda
+  production: 'https://38eh5u4p7h.execute-api.us-east-1.amazonaws.com',
 };
 
 // Choose which backend to use
