@@ -755,7 +755,7 @@ function GameDetailsContent({ gameDetails, onClose, sport = 'nfl', colors = { bg
         )}
 
       {/* Stats Sections - Game Info and Betting Lines */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         {/* Game Information */}
         {gameInfo && (

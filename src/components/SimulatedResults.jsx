@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { API_ENDPOINTS } from '../config/api';
+import useCurrentSeason from '../hooks/useCurrentSeason';
 
-const SimulatedResults = ({ year = 2025 }) => {
+const SimulatedResults = ({ year }) => {
+  const { season, seasonError } = useCurrentSeason('nfl');
+  const selectedYear = year ?? season;
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
   const [showResults, setShowResults] = useState(false);
@@ -9,7 +12,7 @@ const SimulatedResults = ({ year = 2025 }) => {
   const fetchSimulatedResults = async () => {
     setLoading(true);
     try {
-      const response = await fetch(API_ENDPOINTS.simulatedResults(year));
+      const response = await fetch(API_ENDPOINTS.simulatedResults(selectedYear));
       if (response.ok) {
         const data = await response.json();
         setResults(data.results);
@@ -26,10 +29,12 @@ const SimulatedResults = ({ year = 2025 }) => {
   };
 
   useEffect(() => {
-    if (showResults) {
+    if (showResults && selectedYear !== null) {
       fetchSimulatedResults();
     }
-  }, [showResults, year]);
+  }, [showResults, selectedYear]);
+
+  if (year == null && seasonError) return <p role="alert">Unable to load NFL season: {seasonError}</p>;
 
   const GameResult = ({ home, away, winner, roundPoints }) => (
     <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg mb-2">

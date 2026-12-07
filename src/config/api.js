@@ -3,19 +3,18 @@
 
 // Development vs Production API Base URL
 const isDevelopment = import.meta.env.MODE === 'development';
-const isLocalhost = window.location.hostname === 'localhost';
+const isLocalhost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
 // API Base URLs
 const API_BASE_URLS = {
-  // Local Express.js backend (using the /backend folder)
-  local: 'http://prod.eba-gs6tvmnq.us-east-1.elasticbeanstalk.com',
+  // Local Express.js backend
+  local: `http://${window.location.hostname}:3001`,
   // Production AWS Elastic Beanstalk backend (via custom domain with HTTPS)
   production: 'https://api.sportsync.club',
 };
 
 // Choose which backend to use
-// Using production backend for deployed app
-export const API_BASE_URL = isDevelopment && isLocalhost ? API_BASE_URLS.local : API_BASE_URLS.production;
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || (isDevelopment && isLocalhost ? API_BASE_URLS.local : API_BASE_URLS.production)).replace(/\/+$/, '');
 
 // API Endpoints
 export const API_ENDPOINTS = {
@@ -24,7 +23,9 @@ export const API_ENDPOINTS = {
   
   // Teams endpoints  
   teams: `${API_BASE_URL}/api/teams`,
-  playoffTeams: (year = 2025) => `${API_BASE_URL}/api/teams/playoffs/${year}`,
+  playoffTeams: (year) => `${API_BASE_URL}/api/teams/playoffs/${year}`,
+  teamDetails: (league, teamId, season) => `${API_BASE_URL}/api/sports/${encodeURIComponent(league)}/teams/${encodeURIComponent(teamId)}${season == null ? '' : `?season=${encodeURIComponent(season)}`}`,
+  teamRoster: (league, teamId) => `${API_BASE_URL}/api/sports/${encodeURIComponent(league)}/teams/${encodeURIComponent(teamId)}/roster`,
   
   // Brackets endpoints
   brackets: `${API_BASE_URL}/api/brackets`,
@@ -35,14 +36,14 @@ export const API_ENDPOINTS = {
   updateDisplayName: `${API_BASE_URL}/api/user/display-name`,
 
   // Leaderboard endpoints
-  leaderboard: (year = 2025) => `${API_BASE_URL}/api/leaderboard/${year}`,
+  leaderboard: (year) => `${API_BASE_URL}/api/leaderboard/${year}`,
   
   // Mock results (for development/testing)
   mockResults: `${API_BASE_URL}/api/mock-results`,
   seededResults: `${API_BASE_URL}/api/mock-results/seeded`,
   
   // Simulated game results
-  simulatedResults: (year = 2025) => `${API_BASE_URL}/api/simulated-results/${year}`,
+  simulatedResults: (year) => `${API_BASE_URL}/api/simulated-results/${year}`,
 };
 
 // Helper function to make authenticated API calls
@@ -75,8 +76,8 @@ export const makeAuthenticatedRequest = async (url, options = {}, authToken = nu
 export const config = {
   isDevelopment,
   isLocalhost,
-  currentBackend: 'local',
+  currentBackend: import.meta.env.VITE_API_BASE_URL ? 'custom' : isDevelopment && isLocalhost ? 'local' : 'production',
   apiBaseUrl: API_BASE_URL,
 };
 
-console.log('🚀 API Configuration (Local Backend):', config);
+console.log('🚀 API Configuration:', config);

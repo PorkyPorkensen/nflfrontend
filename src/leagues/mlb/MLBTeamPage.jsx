@@ -1,32 +1,39 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import useCurrentSeason from '../../hooks/useCurrentSeason';
+import { API_ENDPOINTS } from '../../config/api';
+import { extractAndOrderStats, findTeamStanding } from './teamStats';
 
 export default function MLBTeamPage() {
   const { teamId } = useParams();
   const navigate = useNavigate();
+  const { season, seasonError } = useCurrentSeason('mlb');
   
   const [teamData, setTeamData] = useState(null);
   const [roster, setRoster] = useState([]);
   const [headCoach, setHeadCoach] = useState(null);
-  const [teamStats, setTeamStats] = useState([]);
   const [standingStats, setStandingStats] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState(null);
 
   useEffect(() => {
-    if (teamId) {
+    if (teamId && season !== null) {
       fetchTeamData(teamId);
     }
-  }, [teamId]);
+  }, [teamId, season]);
 
   const fetchTeamData = async (id) => {
     setLoading(true);
+    setFetchError(null);
+    setStandingStats([]);
     
     try {
       // Fetch team details
       const teamResponse = await fetch(
-        `https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/teams/${id}`,
+        API_ENDPOINTS.teamDetails('mlb', id, season),
         { headers: { 'Accept': 'application/json' } }
       );
+      if (!teamResponse.ok) throw new Error(`ESPN team request returned ${teamResponse.status}`);
       
       if (teamResponse.ok) {
         const response = await teamResponse.json();
@@ -34,7 +41,6 @@ export default function MLBTeamPage() {
         
         console.log('Team Data:', data);
         console.log('Team Data Keys:', Object.keys(data));
-        console.log('Team Statistics:', data.statistics);
         console.log('Team Record:', data.record);
         
         // Extract record from items array if present
@@ -53,67 +59,40 @@ export default function MLBTeamPage() {
           logo: data.logos?.[0]?.href || data.logo
         });
         
-        // Process team stats if available
-        if (data.statistics && Array.isArray(data.statistics)) {
-          console.log('Raw Statistics:', data.statistics);
-          const stats = [];
-          data.statistics.forEach(stat => {
-            stats.push({
-              displayName: stat.displayName || stat.name,
-              displayValue: stat.displayValue || stat.value,
-              name: stat.name
-            });
-          });
-          setTeamStats(stats);
-        }
       } else {
         console.error('Team response not ok:', teamResponse.status);
       }
       
       // Fetch standings to get standing stats
       const standingsResponse = await fetch(
-        `https://site.api.espn.com/apis/v2/sports/baseball/mlb/standings`,
+        `https://site.api.espn.com/apis/v2/sports/baseball/mlb/standings?season=${season}`,
         { headers: { 'Accept': 'application/json' } }
       );
+      if (!standingsResponse.ok) throw new Error(`ESPN standings request returned ${standingsResponse.status}`);
       
       if (standingsResponse.ok) {
         const standingsData = await standingsResponse.json();
-        const conferencesData = standingsData.children || [];
-        
-        console.log('Standings Data Conferences:', conferencesData);
-        
-        // Find this team in the standings
-        conferencesData.forEach(conf => {
-          const divisions = conf.children || [];
-          divisions.forEach(div => {
-            const entries = div.standings?.entries || [];
-            entries.forEach(entry => {
-              if (entry.team?.id === id) {
-                console.log('Found team in standings:', entry);
-                console.log('Standing Stats:', entry.stats);
-                
-                // Extract standing stats
-                if (entry.stats && Array.isArray(entry.stats)) {
-                  const stats = entry.stats.map(stat => ({
-                    displayName: stat.displayName || stat.name,
-                    displayValue: stat.displayValue || stat.value,
-                    name: stat.name
-                  }));
-                  setStandingStats(stats);
-                }
-              }
-            });
-          });
-        });
+        if (standingsData.season?.year !== season) throw new Error('ESPN returned standings for the wrong season');
+        const entry = findTeamStanding(standingsData, id);
+        console.log('Found team in standings:', entry);
+        console.log('Standing Stats:', entry?.stats);
+
+        if (Array.isArray(entry?.stats) && entry.stats.length > 0) {
+          setStandingStats(extractAndOrderStats(entry.stats));
+        } else {
+          console.warn(`No MLB standings stats available for team ${id} in ${season}`);
+          setFetchError(`No standings stats available for this team in ${season}`);
+        }
       } else {
         console.error('Standings response not ok:', standingsResponse.status);
       }
       
       // Fetch roster
       const rosterResponse = await fetch(
-        `https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/teams/${id}/roster`,
+        API_ENDPOINTS.teamRoster('mlb', id),
         { headers: { 'Accept': 'application/json' } }
       );
+      if (!rosterResponse.ok) throw new Error(`Team roster request returned ${rosterResponse.status}`);
       
       if (rosterResponse.ok) {
         const rosterData = await rosterResponse.json();
@@ -144,6 +123,7 @@ export default function MLBTeamPage() {
       }
     } catch (err) {
       console.error('Error fetching MLB team data:', err);
+      setFetchError(err.message);
     } finally {
       setLoading(false);
     }
@@ -164,11 +144,16 @@ export default function MLBTeamPage() {
     navigate(`/mlb/player/${athlete.id}`, { state: { playerData } });
   };
 
+  if (seasonError) return <p role="alert">Unable to load MLB season: {seasonError}</p>;
+  if (season === null) return <p>Loading MLB season...</p>;
+
   if (!teamData && !loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
-          <p className="text-gray-600 mb-4">No team data available. Please navigate from a game.</p>
+          <p className="text-gray-600 mb-4" role={fetchError ? 'alert' : undefined}>
+            {fetchError ? `Unable to load team data: ${fetchError}` : 'No team data available. Please navigate from a game.'}
+          </p>
           <button
             onClick={() => navigate(-1)}
             className="px-6 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700"
@@ -182,6 +167,7 @@ export default function MLBTeamPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+      {fetchError && <p role="alert">Some team data could not be loaded: {fetchError}</p>}
       {/* Header */}
       <div className="py-8 px-4">
         <div
@@ -254,28 +240,6 @@ export default function MLBTeamPage() {
                     <div
                       key={idx}
                       className="bg-white rounded-lg p-4 border-2 border-gray-200 shadow-sm"
-                    >
-                      <p className="text-xs text-gray-600 font-semibold uppercase mb-2">
-                        {stat.displayName}
-                      </p>
-                      <p className="text-xl md:text-2xl font-bold text-amber-600 font-oswald">
-                        {stat.displayValue}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Season Stats */}
-            {teamStats.length > 0 && (
-              <div>
-                <h2 className="text-2xl font-bold font-oswald mb-6 text-gray-800">Team Stats</h2>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {teamStats.map((stat, idx) => (
-                    <div
-                      key={idx}
-                      className="bg-white rounded-lg p-4 border-2 border-gray-200 shadow-sm hover:shadow-md transition"
                     >
                       <p className="text-xs text-gray-600 font-semibold uppercase mb-2">
                         {stat.displayName}

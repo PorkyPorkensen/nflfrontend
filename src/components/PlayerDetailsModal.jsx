@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_ENDPOINTS } from '../config/api';
 
 export default function PlayerDetailsModal({ 
   isOpen, 
@@ -25,17 +26,11 @@ export default function PlayerDetailsModal({
     setError(null);
     
     try {
-      const sportPath = sport.toLowerCase() === 'nba' 
-        ? 'basketball/nba'
-        : sport.toLowerCase() === 'nhl'
-        ? 'hockey/nhl'
-        : sport.toLowerCase() === 'mlb'
-        ? 'baseball/mlb'
-        : 'football/nfl';
+      const league = ['nba', 'nhl', 'mlb'].includes(sport.toLowerCase()) ? sport.toLowerCase() : 'nfl';
       
       // Fetch team roster
       const rosterResponse = await fetch(
-        `https://site.api.espn.com/apis/site/v2/sports/${sportPath}/teams/${teamId}/roster`
+        API_ENDPOINTS.teamRoster(league, teamId)
       );
       
       if (!rosterResponse.ok) {
@@ -90,7 +85,7 @@ export default function PlayerDetailsModal({
       }
     } catch (err) {
       console.error('Error fetching roster:', err);
-      // Don't show error - roster data is optional
+      setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -186,6 +181,7 @@ export default function PlayerDetailsModal({
 
         {/* Content */}
         <div className="p-6 space-y-6">
+          {error && <p role="alert">Unable to load roster: {error}</p>}
           {/* Bio Info */}
           <div className="bg-gray-50 rounded-lg p-4 border-2 border-gray-200">
             <h2 className="text-lg font-bold mb-3 font-oswald">Bio & Career</h2>

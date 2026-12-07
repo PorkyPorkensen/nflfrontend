@@ -5,9 +5,10 @@ import BracketSubmission from "./BracketSubmission";
 import UserBrackets from "./UserBrackets";
 import { useAuth } from '../firebase/AuthContext';
 import { API_ENDPOINTS } from '../config/api';
+import useCurrentSeason from '../hooks/useCurrentSeason';
 
 // Championship Modal Component
-const ChampionshipModal = ({ isOpen, champion, bracketState, onClose, onSubmitBracket }) => {
+const ChampionshipModal = ({ isOpen, champion, bracketState, season, onClose, onSubmitBracket }) => {
   if (!isOpen) {
     return null;
   }
@@ -114,7 +115,7 @@ const ChampionshipModal = ({ isOpen, champion, bracketState, onClose, onSubmitBr
       
       const link = document.createElement('a');
       link.href = canvas.toDataURL('image/png');
-      link.download = `bracket-${new Date().getFullYear()}.png`;
+      link.download = `bracket-${season}.png`;
       link.click();
     } catch (error) {
       // console.error('Error downloading bracket:', error);
@@ -361,7 +362,8 @@ const GameCard = ({ game, onWinnerSelect, gameIndex, round, conference }) => {
 export default function BracketMaker() {
   const [conferences, setConferences] = useState([]);
   const [allTeams, setAllTeams] = useState([]);
-  const [season, setSeason] = useState(2025);
+  const { season, seasonError } = useCurrentSeason('nfl');
+  const [teamsError, setTeamsError] = useState(null);
   const [showChampionModal, setShowChampionModal] = useState(false);
   const [showSubmissionModal, setShowSubmissionModal] = useState(false);
   const { currentUser } = useAuth();
@@ -399,11 +401,15 @@ export default function BracketMaker() {
 
 
   useEffect(() => {
+    if (season === null) return;
     // Fetch teams from our PostgreSQL backend instead of ESPN
     fetch(API_ENDPOINTS.playoffTeams(season))
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) throw new Error(`Backend returned ${res.status}`);
+        return res.json();
+      })
       .then(data => {
-        if (data.success) {
+        if (data.success && data.data_source === 'ESPN standings') {
           // Transform backend data to match the existing frontend format
           const mockConferences = [
             {
@@ -490,16 +496,22 @@ export default function BracketMaker() {
           setConferences(mockConferences);
           setAllTeams(teams);
         } else {
-          // console.error('Failed to fetch teams:', data.message);
+          throw new Error('Backend did not return season-specific ESPN seeds');
         }
       })
       .catch(error => {
-        // console.error('Error fetching teams:', error);
+        console.error('Error fetching playoff teams from backend:', error);
         // Fallback to ESPN API if backend fails
         fetch(`https://site.web.api.espn.com/apis/v2/sports/football/nfl/standings?season=${season}`)
-          .then(res => res.json())
+          .then(res => {
+            if (!res.ok) throw new Error(`ESPN returned ${res.status}`);
+            return res.json();
+          })
           .then(data => {
             // Original ESPN logic as fallback
+            if (data.season?.year !== season || !Array.isArray(data.children)) {
+              throw new Error('ESPN returned invalid standings for the requested season');
+            }
             const conferencesData = data.children;
             const teams = conferencesData.flatMap(conf =>
               conf.standings.entries.map(entry => {
@@ -528,11 +540,19 @@ export default function BracketMaker() {
                 };
               })
             );
+            const seededTeams = teams.filter(team => Number.isInteger(team.playoffSeed) && team.playoffSeed >= 1 && team.playoffSeed <= 7);
+            for (const conference of ['American Football Conference', 'National Football Conference']) {
+              const seeds = seededTeams.filter(team => team.conference === conference).map(team => team.playoffSeed);
+              if (seeds.length !== 7 || new Set(seeds).size !== 7) {
+                throw new Error('ESPN does not have a complete set of playoff seeds for this season');
+              }
+            }
             setConferences(conferencesData);
-            setAllTeams(teams);
+            setAllTeams(seededTeams);
           })
           .catch(fallbackError => {
-            // console.error('Both backend and ESPN API failed:', fallbackError);
+            console.error('Both backend and ESPN API failed:', fallbackError);
+            setTeamsError(fallbackError.message);
           });
       });
   }, [season]);
@@ -737,6 +757,8 @@ export default function BracketMaker() {
         <div className="flex flex-col sm:flex-row sm:justify-center sm:items-center gap-4 mb-4">
           <h1 className="text-4xl font-bold text-gray-800 font-oswald">NFL Bracket Maker</h1>
         </div>
+        {season !== null && <p>{season} season. Seeds reflect ESPN standings and may change until finalized.</p>}
+        {(seasonError || teamsError) && <p role="alert">Unable to load playoff seeds: {seasonError || teamsError}</p>}
         {/* Championship Celebration Toggle Button */}
         {bracketState.superBowl.winner && !showChampionModal && (
           <div className="mt-4">
@@ -1013,6 +1035,7 @@ export default function BracketMaker() {
         isOpen={showChampionModal}
         champion={bracketState.superBowl.winner}
         bracketState={bracketState}
+        season={season}
         onClose={() => setShowChampionModal(false)}
         onSubmitBracket={() => setShowSubmissionModal(true)}
       />
@@ -1021,6 +1044,7 @@ export default function BracketMaker() {
       {showSubmissionModal && (
         <BracketSubmission
           bracketData={bracketState}
+          season={season}
           onClose={() => setShowSubmissionModal(false)}
           onSuccess={() => {
             setShowSubmissionModal(false);

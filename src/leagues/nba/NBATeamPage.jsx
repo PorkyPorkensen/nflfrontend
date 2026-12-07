@@ -1,58 +1,41 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-
-const STATS_ORDER = ['wins', 'losses', 'winPercent', 'pointsFor', 'pointsAgainst', 'differential', 'streak', 'gamesBehind'];
-
-function extractAndOrderStats(statsArray) {
-  const stats = [];
-  STATS_ORDER.forEach(statName => {
-    const stat = statsArray.find(s => s.name === statName);
-    if (stat) {
-      let displayValue = stat.value;
-      
-      // Format decimal values to 3 decimal places
-      if (statName === 'winPercent' || statName === 'differential') {
-        displayValue = typeof displayValue === 'number' ? displayValue.toFixed(3) : displayValue;
-      }
-      
-      stats.push({
-        displayName: stat.displayName,
-        displayValue: displayValue,
-        name: stat.name
-      });
-    }
-  });
-  return stats;
-}
+import useCurrentSeason from '../../hooks/useCurrentSeason';
+import { API_ENDPOINTS } from '../../config/api';
+import { extractAndOrderStats } from './teamStats';
 
 export default function NBATeamPage() {
   const { teamId } = useParams();
   const navigate = useNavigate();
+  const { season, seasonError } = useCurrentSeason('nba');
   
   const [teamData, setTeamData] = useState(null);
   const [roster, setRoster] = useState([]);
-  const [teamStats, setTeamStats] = useState([]);
   const [standingStats, setStandingStats] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState(null);
 
   useEffect(() => {
-    if (teamId) {
+    if (teamId && season !== null) {
       fetchTeamData(teamId);
     }
-  }, [teamId]);
+  }, [teamId, season]);
 
   const fetchTeamData = async (id) => {
     setLoading(true);
+    setFetchError(null);
     
     try {
       // Fetch team details
       const teamResponse = await fetch(
-        `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${id}`,
+        API_ENDPOINTS.teamDetails('nba', id, season),
         { headers: { 'Accept': 'application/json' } }
       );
+      if (!teamResponse.ok) throw new Error(`ESPN team request returned ${teamResponse.status}`);
       
       if (teamResponse.ok) {
         const response = await teamResponse.json();
+        console.log('NBA team detail response:', { teamId: id, season, response });
         const data = response.team || response; // Extract team object if nested
         
         // Extract record from items array if present
@@ -71,25 +54,14 @@ export default function NBATeamPage() {
           logo: data.logos?.[0]?.href || data.logo
         });
         
-        // Process team stats if available
-        if (data.statistics && Array.isArray(data.statistics)) {
-          const stats = [];
-          data.statistics.forEach(stat => {
-            stats.push({
-              displayName: stat.displayName || stat.name,
-              displayValue: stat.displayValue || stat.value,
-              name: stat.name
-            });
-          });
-          setTeamStats(stats);
-        }
       }
       
       // Fetch standings to get allStats (wins, losses, etc.)
       const standingsResponse = await fetch(
-        `https://site.api.espn.com/apis/v2/sports/basketball/nba/standings`,
+        `https://site.api.espn.com/apis/v2/sports/basketball/nba/standings?season=${season}`,
         { headers: { 'Accept': 'application/json' } }
       );
+      if (!standingsResponse.ok) throw new Error(`ESPN standings request returned ${standingsResponse.status}`);
       
       if (standingsResponse.ok) {
         const standingsData = await standingsResponse.json();
@@ -99,6 +71,7 @@ export default function NBATeamPage() {
         conferencesData.forEach(conf => {
           conf.standings.entries.forEach(entry => {
             if (entry.team.id === id) {
+              console.log('NBA standings stats:', { teamId: id, season, stats: entry.stats });
               
               // Extract standing stats
               if (entry.stats && Array.isArray(entry.stats)) {
@@ -112,9 +85,10 @@ export default function NBATeamPage() {
       
       // Fetch roster from Site API
       const rosterResponse = await fetch(
-        `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${id}/roster`,
+        API_ENDPOINTS.teamRoster('nba', id),
         { headers: { 'Accept': 'application/json' } }
       );
+      if (!rosterResponse.ok) throw new Error(`Team roster request returned ${rosterResponse.status}`);
       
       if (rosterResponse.ok) {
         const rosterData = await rosterResponse.json();
@@ -126,6 +100,7 @@ export default function NBATeamPage() {
       }
     } catch (err) {
       console.error('Error fetching NBA team data:', err);
+      setFetchError(err.message);
     } finally {
       setLoading(false);
     }
@@ -146,11 +121,16 @@ export default function NBATeamPage() {
     navigate(`/nba/player/${athlete.id}`, { state: { playerData } });
   };
 
+  if (seasonError) return <p role="alert">Unable to load NBA season: {seasonError}</p>;
+  if (season === null) return <p>Loading NBA season...</p>;
+
   if (!teamData && !loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
-          <p className="text-gray-600 mb-4">No team data available. Please navigate from a game.</p>
+          <p className="text-gray-600 mb-4" role={fetchError ? 'alert' : undefined}>
+            {fetchError ? `Unable to load team data: ${fetchError}` : 'No team data available. Please navigate from a game.'}
+          </p>
           <button
             onClick={() => navigate(-1)}
             className="px-6 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
@@ -164,6 +144,7 @@ export default function NBATeamPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+      {fetchError && <p role="alert">Some team data could not be loaded: {fetchError}</p>}
       {/* Header */}
       <div className="py-8 px-4">
         <div
@@ -233,28 +214,6 @@ export default function NBATeamPage() {
                     <div
                       key={idx}
                       className="bg-white rounded-lg p-4 border-2 border-gray-200 shadow-sm"
-                    >
-                      <p className="text-xs text-gray-600 font-semibold uppercase mb-2">
-                        {stat.displayName}
-                      </p>
-                      <p className="text-xl md:text-2xl font-bold text-orange-500 font-oswald">
-                        {stat.displayValue}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Season Stats */}
-            {teamStats.length > 0 && (
-              <div>
-                <h2 className="text-2xl font-bold font-oswald mb-6 text-gray-800">Season Stats</h2>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {teamStats.map((stat, idx) => (
-                    <div
-                      key={idx}
-                      className="bg-white rounded-lg p-4 border-2 border-gray-200 shadow-sm hover:shadow-md transition"
                     >
                       <p className="text-xs text-gray-600 font-semibold uppercase mb-2">
                         {stat.displayName}

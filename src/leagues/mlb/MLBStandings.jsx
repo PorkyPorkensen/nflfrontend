@@ -1,19 +1,23 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import MLBGamesHeader from './MLBGamesHeader';
+import useCurrentSeason from '../../hooks/useCurrentSeason';
+import { seasonYears } from '../../utils/season';
 
 export default function MLBStandings() {
   const navigate = useNavigate();
   const [conferences, setConferences] = useState([]);
   const [allTeams, setAllTeams] = useState([]);
-  const [season, setSeason] = useState(2026);
+  const { season, setSeason, currentSeason, seasonError } = useCurrentSeason('mlb');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    if (season === null) return;
+    const controller = new AbortController();
     setLoading(true);
     setError(null);
-    fetch(`https://site.api.espn.com/apis/v2/sports/baseball/mlb/standings?season=${season}`)
+    fetch(`https://site.api.espn.com/apis/v2/sports/baseball/mlb/standings?season=${season}`, { signal: controller.signal })
       .then(res => {
         if (!res.ok) {
           throw new Error(`API error: ${res.status}`);
@@ -21,6 +25,8 @@ export default function MLBStandings() {
         return res.json();
       })
       .then(data => {
+        if (controller.signal.aborted) return;
+        if (data.season?.year !== season) throw new Error('ESPN returned standings for the wrong season');
         console.log('API Response:', data);
         const conferencesData = data?.children || [];
         
@@ -105,10 +111,12 @@ export default function MLBStandings() {
         setLoading(false);
       })
       .catch(err => {
+        if (err.name === 'AbortError') return;
         console.error('Error fetching MLB standings:', err);
         setError(err.message);
         setLoading(false);
       });
+    return () => controller.abort();
   }, [season]);
 
   const handleTeamClick = (team) => {
@@ -139,6 +147,8 @@ export default function MLBStandings() {
     return null;
   };
 
+
+  if (seasonError) return <p role="alert">Unable to load MLB season: {seasonError}</p>;
 
   if (loading) {
     return (
@@ -190,16 +200,16 @@ export default function MLBStandings() {
         <div className="flex flex-col sm:flex-row justify-center items-center gap-4 mb-6">
           <label className="font-semibold text-gray-700 font-roboto-condensed">Season:</label>
           <select 
-            value={season} 
+            value={season ?? ''}
             onChange={(e) => setSeason(Number(e.target.value))}
             className="w-44 px-4 py-2 border border-amber-300 rounded-lg bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
           >
-            <option value={2026}>2026</option>
-            <option value={2025}>2025</option>
-            <option value={2024}>2024</option>
-            <option value={2023}>2023</option>
-            <option value={2022}>2022</option>
+            {season === null && <option value="">Loading...</option>}
+            {currentSeason !== null && seasonYears(currentSeason, 2022).map(year => (
+              <option key={year} value={year}>{year}</option>
+            ))}
           </select>
+          {seasonError && <p role="alert">Unable to load MLB season: {seasonError}</p>}
         </div>
       </div>
 

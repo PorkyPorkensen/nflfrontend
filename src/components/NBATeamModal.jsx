@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
 import PlayerDetailsModal from "./PlayerDetailsModal";
+import { API_ENDPOINTS } from '../config/api';
 
 export default function NBATeamModal({ team, isOpen, onClose, season }) {
   const [roster, setRoster] = useState([]);
   const [teamStats, setTeamStats] = useState([]);
   const [teamRecord, setTeamRecord] = useState(team?.record || '');
   const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState(null);
   const [selectedPlayer, setSelectedPlayer] = useState(null);
   const [showPlayerModal, setShowPlayerModal] = useState(false);
 
@@ -22,11 +24,13 @@ export default function NBATeamModal({ team, isOpen, onClose, season }) {
 
   const fetchTeamData = async () => {
     setLoading(true);
+    setFetchError(null);
     try {
       // Fetch team details for stats
       const teamResponse = await fetch(
-        `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${team.id}`
+        API_ENDPOINTS.teamDetails('nba', team.id, season)
       );
+      if (!teamResponse.ok) throw new Error(`Team request returned ${teamResponse.status}`);
       
       if (teamResponse.ok) {
         const teamData = await teamResponse.json();
@@ -58,8 +62,9 @@ export default function NBATeamModal({ team, isOpen, onClose, season }) {
 
       // Fetch roster
       const rosterResponse = await fetch(
-        `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${team.id}/roster`
+        API_ENDPOINTS.teamRoster('nba', team.id)
       );
+      if (!rosterResponse.ok) throw new Error(`Team roster request returned ${rosterResponse.status}`);
       
       if (rosterResponse.ok) {
         const rosterData = await rosterResponse.json();
@@ -70,10 +75,15 @@ export default function NBATeamModal({ team, isOpen, onClose, season }) {
       }
     } catch (error) {
       console.error('Error fetching NBA team data:', error);
+      setFetchError(error.message);
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (isOpen && team?.id) fetchTeamData();
+  }, [isOpen, team?.id, season]);
 
   const handlePlayerClick = (player) => {
     setSelectedPlayer({
@@ -91,11 +101,6 @@ export default function NBATeamModal({ team, isOpen, onClose, season }) {
   };
 
   if (!isOpen) return null;
-
-  // Load data when modal opens
-  if (roster.length === 0 && !loading) {
-    fetchTeamData();
-  }
 
   const handleBackdropClick = (e) => {
     if (e.target === e.currentTarget) {
@@ -144,6 +149,7 @@ export default function NBATeamModal({ team, isOpen, onClose, season }) {
 
         {/* Content */}
         <div className="p-6">
+          {fetchError && <p role="alert">Unable to load team data: {fetchError}</p>}
           {/* Season Stats */}
           {teamStats.length > 0 && (
             <div className="mb-8">

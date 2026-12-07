@@ -1,25 +1,34 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import NBAGamesHeader from './NBAGamesHeader';
+import useCurrentSeason from '../../hooks/useCurrentSeason';
+import { seasonYears } from '../../utils/season';
 
 export default function NBAStandings() {
   const navigate = useNavigate();
   const [conferences, setConferences] = useState([]);
   const [allTeams, setAllTeams] = useState([]);
   const [sortBy, setSortBy] = useState('conference'); // 'wins', 'conference', 'division'
-  const [season, setSeason] = useState(2026);
+  const { season, setSeason, currentSeason, seasonError } = useCurrentSeason('nba');
+  const [standingsError, setStandingsError] = useState(null);
   const [showAllTeams, setShowAllTeams] = useState(true);
 
 
   useEffect(() => {
-    fetch(`https://site.web.api.espn.com/apis/v2/sports/basketball/nba/standings?season=${season}`)
-      .then(res => res.json())
+    if (season === null) return;
+    const controller = new AbortController();
+    fetch(`https://site.web.api.espn.com/apis/v2/sports/basketball/nba/standings?season=${season}`, { signal: controller.signal })
+      .then(res => {
+        if (!res.ok) throw new Error(`ESPN returned ${res.status}`);
+        return res.json();
+      })
       .then(data => {
+        if (controller.signal.aborted) return;
+        if (data.season?.year !== season) throw new Error('ESPN returned standings for the wrong season');
         const conferencesData = data?.children || [];
         
         if (!conferencesData || conferencesData.length === 0) {
-          console.error('No conference data found');
-          return;
+          throw new Error('No conference data found');
         }
         
         // Extract all teams with their full data
@@ -65,8 +74,15 @@ export default function NBAStandings() {
 
         setConferences(conferencesData);
         setAllTeams(teams);
+        setStandingsError(null);
       })
-      .catch(err => console.error('Error fetching NBA standings:', err));
+      .catch(err => {
+        if (err.name !== 'AbortError') {
+          console.error('Error fetching NBA standings:', err);
+          setStandingsError(err.message);
+        }
+      });
+    return () => controller.abort();
   }, [season]);
 
   const getSortedTeams = () => {
@@ -151,18 +167,17 @@ export default function NBAStandings() {
           <div className="flex flex-col sm:flex-row items-center">
             <label className="mb-2 sm:mb-0 sm:mr-3 font-semibold text-gray-700 font-roboto-condensed">Year:</label>
             <select 
-              value={season} 
-              onChange={(e) => setSeason(Number(e.target.value))}
+              value={season ?? ''}
+              onChange={(e) => { setAllTeams([]); setStandingsError(null); setSeason(Number(e.target.value)); }}
               className="w-44 sm:w-auto px-4 py-2 border border-orange-300 rounded-lg bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
             >
-              <option value={2026}>2026</option>
-              <option value={2025}>2025</option>
-              <option value={2024}>2024</option>
-              <option value={2023}>2023</option>
-              <option value={2022}>2022</option>
-              <option value={2021}>2021</option>
-              <option value={2020}>2020</option>
+              {season === null && <option value="">Loading...</option>}
+              {currentSeason !== null && seasonYears(currentSeason, 2020).map(year => (
+                <option key={year} value={year}>{year - 1}-{String(year).slice(-2)}</option>
+              ))}
             </select>
+            {seasonError && <p role="alert">Unable to load NBA season: {seasonError}</p>}
+            {standingsError && <p role="alert">Unable to load NBA standings: {standingsError}</p>}
           </div>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import PlayerDetailsModal from "./components/PlayerDetailsModal";
+import { API_ENDPOINTS } from './config/api';
 
 const TeamModal = ({ team, isOpen, onClose, season }) => {
   const [teamDetails, setTeamDetails] = useState(null);
@@ -7,6 +8,7 @@ const TeamModal = ({ team, isOpen, onClose, season }) => {
   const [teamStats, setTeamStats] = useState([]);
   const [teamRecord, setTeamRecord] = useState(team?.record || '');
   const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState(null);
   const [selectedPlayer, setSelectedPlayer] = useState(null);
   const [showPlayerModal, setShowPlayerModal] = useState(false);
 
@@ -24,9 +26,11 @@ const TeamModal = ({ team, isOpen, onClose, season }) => {
 
   const fetchTeamData = async () => {
     setLoading(true);
+    setFetchError(null);
     try {
       // Fetch detailed team information
-      const teamResponse = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/${team.id}`);
+      const teamResponse = await fetch(API_ENDPOINTS.teamDetails('nfl', team.id, season));
+      if (!teamResponse.ok) throw new Error(`Team request returned ${teamResponse.status}`);
       if (teamResponse.ok) {
         const teamData = await teamResponse.json();
         const details = teamData.team || teamData;
@@ -49,7 +53,8 @@ const TeamModal = ({ team, isOpen, onClose, season }) => {
       }
 
       // Fetch team roster
-      const rosterResponse = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/${team.id}/roster`);
+      const rosterResponse = await fetch(API_ENDPOINTS.teamRoster('nfl', team.id));
+      if (!rosterResponse.ok) throw new Error(`Team roster request returned ${rosterResponse.status}`);
       if (rosterResponse.ok) {
         const rosterData = await rosterResponse.json();
         
@@ -68,10 +73,15 @@ const TeamModal = ({ team, isOpen, onClose, season }) => {
       }
     } catch (error) {
       console.error('Error fetching team data:', error);
+      setFetchError(error.message);
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (isOpen && team?.id) fetchTeamData();
+  }, [isOpen, team?.id, season]);
 
   const handlePlayerClick = (player) => {
     setSelectedPlayer({
@@ -94,11 +104,6 @@ const TeamModal = ({ team, isOpen, onClose, season }) => {
   };
 
   if (!isOpen) return null;
-
-  // Load data when modal opens
-  if (roster.length === 0 && !loading) {
-    fetchTeamData();
-  }
 
 
 
@@ -162,6 +167,7 @@ const TeamModal = ({ team, isOpen, onClose, season }) => {
 
         {/* Content */}
         <div className="p-6">
+          {fetchError && <p role="alert">Unable to load team data: {fetchError}</p>}
           {/* Team Details */}
           <div className="mb-8">
             <h2 className="text-2xl font-bold mb-4 font-oswald">Team Details</h2>

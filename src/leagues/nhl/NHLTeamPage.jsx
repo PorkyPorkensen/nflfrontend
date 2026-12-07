@@ -1,31 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-
-const STATS_ORDER = ['wins', 'losses', 'overtimeLosses', 'winPercent', 'points', 'pointDifferential', 'goalsFor', 'goalsAgainst'];
-
-function extractAndOrderStats(statsArray) {
-  const stats = [];
-  STATS_ORDER.forEach(statName => {
-    const stat = statsArray.find(s => s.name === statName);
-    if (stat) {
-      let displayValue = stat.value;
-      
-      // Format decimal values to 3 decimal places
-      if (statName === 'winPercent' || statName === 'pointDifferential') {
-        displayValue = typeof displayValue === 'number' ? displayValue.toFixed(3) : displayValue;
-      }
-      
-      stats.push({
-        displayName: stat.displayName,
-        displayValue: displayValue,
-        name: stat.name
-      });
-    }
-  });
-  return stats;
-}
+import useCurrentSeason from '../../hooks/useCurrentSeason';
+import { API_ENDPOINTS } from '../../config/api';
+import { extractAndOrderStats } from './teamStats';
 
 export default function NHLTeamPage() {
+  const { season, seasonError } = useCurrentSeason('nhl');
   const { teamId } = useParams();
   const navigate = useNavigate();
   
@@ -33,6 +13,7 @@ export default function NHLTeamPage() {
   const [roster, setRoster] = useState([]);
   const [standingStats, setStandingStats] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState(null);
 
   // NHL team to division mapping
   const teamDivisionMap = {
@@ -71,20 +52,22 @@ export default function NHLTeamPage() {
   };
 
   useEffect(() => {
-    if (teamId) {
+    if (teamId && season !== null) {
       fetchTeamData(teamId);
     }
-  }, [teamId]);
+  }, [teamId, season]);
 
   const fetchTeamData = async (id) => {
     setLoading(true);
+    setFetchError(null);
     
     try {
       // Fetch team details
       const teamResponse = await fetch(
-        `https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/teams/${id}`,
+        API_ENDPOINTS.teamDetails('nhl', id, season),
         { headers: { 'Accept': 'application/json' } }
       );
+      if (!teamResponse.ok) throw new Error(`ESPN team request returned ${teamResponse.status}`);
       
       if (teamResponse.ok) {
         const response = await teamResponse.json();
@@ -114,9 +97,10 @@ export default function NHLTeamPage() {
       
       // Fetch standings to get standing stats (wins, losses, etc.)
       const standingsResponse = await fetch(
-        `https://site.web.api.espn.com/apis/v2/sports/hockey/nhl/standings?season=${new Date().getFullYear()}`,
+        `https://site.web.api.espn.com/apis/v2/sports/hockey/nhl/standings?season=${season}`,
         { headers: { 'Accept': 'application/json' } }
       );
+      if (!standingsResponse.ok) throw new Error(`ESPN standings request returned ${standingsResponse.status}`);
       
       if (standingsResponse.ok) {
         const standingsData = await standingsResponse.json();
@@ -128,6 +112,8 @@ export default function NHLTeamPage() {
             if (entry.team.id === id) {
               // Extract standing stats
               if (entry.stats && Array.isArray(entry.stats)) {
+                console.log('Entry stats:', entry.stats);
+                console.log(entry)
                 const stats = extractAndOrderStats(entry.stats);
                 setStandingStats(stats);
               }
@@ -138,9 +124,10 @@ export default function NHLTeamPage() {
       
       // Fetch roster
       const rosterResponse = await fetch(
-        `https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/teams/${id}/roster`,
+        API_ENDPOINTS.teamRoster('nhl', id),
         { headers: { 'Accept': 'application/json' } }
       );
+      if (!rosterResponse.ok) throw new Error(`Team roster request returned ${rosterResponse.status}`);
       
       if (rosterResponse.ok) {
         const rosterData = await rosterResponse.json();
@@ -161,6 +148,7 @@ export default function NHLTeamPage() {
       }
     } catch (err) {
       console.error('Error fetching NHL team data:', err);
+      setFetchError(err.message);
     } finally {
       // Log team info and stats (excluding roster)
       console.log('=== NHL Team Page Data ===');
@@ -178,6 +166,7 @@ export default function NHLTeamPage() {
           officialLogoUrl: teamData.logos?.[0]?.href,
           colors: teamData.color
         });
+
       }
       if (standingStats.length > 0) {
         console.log('Standing Stats:', standingStats);
@@ -201,11 +190,16 @@ export default function NHLTeamPage() {
     navigate(routePath, { state: { playerData } });
   };
 
+  if (seasonError) return <p role="alert">Unable to load NHL season: {seasonError}</p>;
+  if (season === null) return <p>Loading NHL season...</p>;
+
   if (!teamData && !loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
-          <p className="text-gray-600 mb-4">No team data available. Please navigate from a game.</p>
+          <p className="text-gray-600 mb-4" role={fetchError ? 'alert' : undefined}>
+            {fetchError ? `Unable to load team data: ${fetchError}` : 'No team data available. Please navigate from a game.'}
+          </p>
           <button
             onClick={() => navigate(-1)}
             className="px-6 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-800"
@@ -219,6 +213,7 @@ export default function NHLTeamPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+      {fetchError && <p role="alert">Some team data could not be loaded: {fetchError}</p>}
       {/* Header */}
       <div className="py-8 px-4">
         <div

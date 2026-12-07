@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../firebase/AuthContext';
 import { API_ENDPOINTS, makeAuthenticatedRequest } from '../config/api';
+import useCurrentSeason from '../hooks/useCurrentSeason';
 
 
 const Leaderboard = () => {
@@ -10,14 +11,16 @@ const Leaderboard = () => {
   const [processingResults, setProcessingResults] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [allTeams, setAllTeams] = useState([]);
-  const [season] = useState(2025);
+  const { season, seasonError } = useCurrentSeason('nfl');
 
   const itemsPerPage = 10;
 
   useEffect(() => {
-    fetchLeaderboard();
-    fetchPlayoffTeams();
-  }, []);
+    if (season !== null) {
+      fetchLeaderboard();
+      fetchPlayoffTeams();
+    }
+  }, [season]);
 
   const fetchPlayoffTeams = async () => {
     try {
@@ -35,14 +38,10 @@ const Leaderboard = () => {
     }
   };
 
-  useEffect(() => {
-    fetchLeaderboard();
-  }, []);
-
   const fetchLeaderboard = async () => {
     setLoading(true);
     try {
-      const response = await fetch(API_ENDPOINTS.leaderboard(2025));
+      const response = await fetch(API_ENDPOINTS.leaderboard(season));
       if (response.ok) {
         const data = await response.json();
         setLeaderboard(data.leaderboard || []);
@@ -284,6 +283,8 @@ const Leaderboard = () => {
               }}
             />
         <h1 className="text-4xl font-bold text-gray-800 mb-4">Bracket Leaderboard</h1>
+        {season !== null && <p>{season} season</p>}
+        {seasonError && <p role="alert">Unable to load NFL season: {seasonError}</p>}
         <p className="text-gray-600">See how your bracket predictions rank against others</p>
       </div>
 

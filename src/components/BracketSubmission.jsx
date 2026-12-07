@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../firebase/AuthContext';
 import { API_ENDPOINTS, makeAuthenticatedRequest } from '../config/api';
 
-const BracketSubmission = ({ bracketData, onClose, onSuccess }) => {
+const BracketSubmission = ({ bracketData, season, onClose, onSuccess }) => {
   const [submitting, setSubmitting] = useState(false);
   const [bracketName, setBracketName] = useState('');
   const [submitted, setSubmitted] = useState(false);
@@ -77,7 +77,7 @@ const BracketSubmission = ({ bracketData, onClose, onSuccess }) => {
       const submissionData = {
         bracket_name: bracketName.trim(),
         predictions: bracketData,
-        season_year: 2025
+        season_year: season
       };
 
       // console.log('Submitting bracket with data:', submissionData);
@@ -139,7 +139,8 @@ const BracketSubmission = ({ bracketData, onClose, onSuccess }) => {
 
   // Check if user can submit (admin can always submit, others limited to 1)
   const isAdmin = currentUser?.email === 'gatorgoldrs@gmail.com';
-  const hasExistingBracket = existingBrackets.length > 0;
+  const seasonBrackets = existingBrackets.filter(bracket => Number(bracket.season_year) === season);
+  const hasExistingBracket = seasonBrackets.length > 0;
   const canSubmit = isAdmin || !hasExistingBracket;
 
   if (submitted) {
@@ -249,7 +250,7 @@ const BracketSubmission = ({ bracketData, onClose, onSuccess }) => {
           {!canSubmit && (
             <div className="mb-4 p-4 bg-orange-50 border border-orange-200 rounded-lg">
               <p className="text-sm text-orange-800 font-roboto-condensed">
-                ⚠️ <strong>Bracket Limit:</strong> You already have {existingBrackets.length} bracket{existingBrackets.length !== 1 ? 's' : ''} submitted. 
+                ⚠️ <strong>Bracket Limit:</strong> You already have {seasonBrackets.length} bracket{seasonBrackets.length !== 1 ? 's' : ''} submitted for {season}.
                 You can only submit one bracket per season. Visit your brackets page to delete your existing bracket first.
               </p>
             </div>

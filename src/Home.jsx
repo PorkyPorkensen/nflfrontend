@@ -35,7 +35,7 @@ export default function Home() {
   const leagues = [
     {
       name: "NFL",
-      icon: "🏈",
+      icon: "/nfl300.png",
       description: "National Football League",
       color: "from-blue-500 to-blue-600",
       image: "/nflLp.webp",
@@ -44,7 +44,7 @@ export default function Home() {
     },
     {
       name: "NBA",
-      icon: "🏀",
+      icon: "/nba300.png",
       description: "National Basketball Association",
       color: "from-orange-500 to-orange-600",
       image: "/nbaLp.jpg",
@@ -53,7 +53,7 @@ export default function Home() {
     },
     {
       name: "NHL",
-      icon: "🏒",
+      icon: "/nhl300.png",
       description: "National Hockey League",
       color: "from-gray-700 to-gray-800",
       image: "/nhlLp.jpg",
@@ -62,7 +62,7 @@ export default function Home() {
     },
     {
       name: "MLB",
-      icon: "⚾",
+      icon: "/mlb300.png",
       description: "Major League Baseball",
       color: "from-amber-600 to-amber-700",
       image: "/mlbBg.jpg",
@@ -461,7 +461,11 @@ export default function Home() {
             {/* Content */}
             <div className="relative p-8 text-white flex flex-col justify-between min-h-64">
               <div>
-                <div className="text-6xl mb-4">{league.icon}</div>
+                <img
+                  src={league.icon}
+                  alt=""
+                  className={`h-16 w-16 object-contain mb-4${league.name === "NBA" || league.name === "MLB" ? " rounded-md" : ""}`}
+                />
                 <h2 className="text-4xl font-bold mb-2">{league.name}</h2>
                 <p className="text-lg opacity-90">{league.description}</p>
               </div>

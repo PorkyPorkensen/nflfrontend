@@ -1,43 +1,11 @@
 import { useEffect, useState } from "react";
 import GameDetailsModal from "../../components/GameDetailsModal";
+import useNflWeek from "../../hooks/useNflWeek";
 
 export default function LiveGamesHeader() {
   const [liveGames, setLiveGames] = useState([]);
-  const [week, setWeek] = useState(() => {
-    // Calculate current NFL week
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth(); // 0-indexed
-    
-    // Determine the season year (if we're in Jan-Feb, we're in the previous year's season)
-    const seasonYear = currentMonth < 2 ? currentYear - 1 : currentYear;
-    
-    // NFL season typically starts on the Thursday after Labor Day
-    // Labor Day is the first Monday in September
-    // For simplicity, we'll calculate from September 1st
-    const september1 = new Date(seasonYear, 8, 1);
-    
-    // Find the first Thursday of September (approximate season start)
-    let seasonStart = new Date(september1);
-    while (seasonStart.getDay() !== 4) { // 4 = Thursday
-      seasonStart.setDate(seasonStart.getDate() + 1);
-    }
-    
-    // For dates in January/February, use the current date
-    // For dates after September, use seasonStart
-    const referenceDate = currentMonth < 2 ? new Date(currentYear, currentMonth, now.getDate()) : seasonStart;
-    
-    const msPerWeek = 7 * 24 * 60 * 60 * 1000;
-    const weeksDiff = Math.floor((now - seasonStart) / msPerWeek) + 1;
-    
-    // NFL playoffs start around week 18-19 (late January)
-    // Regular season is weeks 1-18
-    // Week 19-23: Wild Card, Divisional, Conference, Super Bowl, Pro Bowl
-    const calculatedWeek = Math.max(1, Math.min(23, weeksDiff)); // Allow up to week 23 for Pro Bowl
-    
-    // console.log('Week calculation:', { now, seasonYear, seasonStart, weeksDiff, calculatedWeek });
-    return calculatedWeek;
-  });
+  const [scoresError, setScoresError] = useState(null);
+  const { season, week, setWeek, weekError } = useNflWeek();
   const [showAllGames, setShowAllGames] = useState(false);
   const [screenSize, setScreenSize] = useState('mobile');
   const [selectedGameId, setSelectedGameId] = useState(null);
@@ -64,14 +32,14 @@ export default function LiveGamesHeader() {
 
   // Fetch live games - try alternative endpoints
   const tryScoreboardAPI = async () => {
+    if (season === null || week === null) return;
     // Determine if this is a playoff week
     const isPlayoff = week > 18;
     const playoffWeek = isPlayoff ? week - 18 : week;
     const seasonType = isPlayoff ? 3 : 2; // 2 = regular season, 3 = postseason
     
     const endpoints = [
-      `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?week=${playoffWeek}&seasontype=${seasonType}`,
-      `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${new Date().toISOString().slice(0, 10).replace(/-/g, '')}&week=${playoffWeek}`
+      `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${season}&week=${playoffWeek}&seasontype=${seasonType}`
     ];
 
     for (const endpoint of endpoints) {
@@ -114,42 +82,22 @@ export default function LiveGamesHeader() {
             };
           }) || [];
           setLiveGames(games);
+          setScoresError(null);
           return;
         }
+        throw new Error(`ESPN returned ${res.status}`);
       } catch (err) {
-        // console.log(`Endpoint failed: ${endpoint}`, err);
+        console.error('Error fetching NFL scores:', err);
+        setScoresError(err.message);
       }
     }
-    
-    // If all endpoints fail, create some mock data for testing
-    // console.log('All endpoints failed, using mock data');
-    setLiveGames([
-      {
-        id: 'mock1',
-        status: 'in',
-        statusText: '2nd Qtr',
-        period: 2,
-        clock: '8:42',
-        homeTeam: {
-          name: 'Kansas City Chiefs',
-          abbreviation: 'KC',
-          logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/kc.png',
-          score: '14'
-        },
-        awayTeam: {
-          name: 'Denver Broncos',
-          abbreviation: 'DEN',
-          logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/den.png',
-          score: '7'
-        }
-      }
-    ]);
+    setLiveGames([]);
   };
 
   // Initial fetch when week changes
   useEffect(() => {
     tryScoreboardAPI();
-  }, [week]);
+  }, [week, season]);
 
   // Auto-refresh for live games every 30 seconds
   useEffect(() => {
@@ -180,6 +128,8 @@ export default function LiveGamesHeader() {
   };
 
   // Don't render if no games
+  if (weekError) return <p role="alert">Unable to load NFL season: {weekError}</p>;
+  if (scoresError) return <p role="alert">Unable to load NFL scores: {scoresError}</p>;
   if (liveGames.length === 0) {
     return null;
   }
