@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useAuth } from '../firebase/AuthContext';
+import { useAuth } from '../auth/AuthContext';
 
 const AuthModal = ({ isOpen, onClose, mode = 'login' }) => {
   const [authMode, setAuthMode] = useState(mode);
@@ -152,7 +152,7 @@ const AuthModal = ({ isOpen, onClose, mode = 'login' }) => {
                   className="px-3 py-2 bg-gray-100 text-gray-700 border border-gray-300 rounded-md hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm whitespace-nowrap"
                   title="Generate random display name"
                 >
-                  🎲 Generate
+                  Generate
                 </button>
               </div>
             </div>
@@ -209,7 +209,7 @@ const AuthModal = ({ isOpen, onClose, mode = 'login' }) => {
           {authMode === 'signup' && (
             <>
               <div className="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                <p className="text-sm text-yellow-800 mb-2 font-medium font-roboto-condensed">⚠️ Important:</p>
+                <p className="text-sm text-yellow-800 mb-2 font-medium font-roboto-condensed">Important:</p>
                 <p className="text-xs text-yellow-800 font-roboto-condensed">Please do not make multiple accounts. If you are caught doing so, your brackets will be deleted.</p>
               </div>
               <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">

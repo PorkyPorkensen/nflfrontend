@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import PlayerDetailsModal from "./components/PlayerDetailsModal";
+import TeamLogo from "./components/TeamLogo";
 import { API_ENDPOINTS } from './config/api';
 
 const TeamModal = ({ team, isOpen, onClose, season }) => {
@@ -140,18 +141,11 @@ const TeamModal = ({ team, isOpen, onClose, season }) => {
           
           <div className="flex items-center gap-4">
             {/* Team Logo */}
-            {team.logo || team.logos?.[0]?.href ? (
-              <img 
-                src={team.logo || team.logos?.[0]?.href}
-                alt={team.name}
-                className="w-16 h-16 object-contain"
-                onError={(e) => { e.target.style.display = 'none'; }}
-              />
-            ) : (
-              <div className="w-16 h-16 bg-blue-400 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-lg">{team.abbreviation}</span>
-              </div>
-            )}
+            <TeamLogo
+              src={team.logo || team.logos?.[0]?.href}
+              alt={team.name}
+              className="w-16 h-16 object-contain"
+            />
             
             {/* Team Info */}
             <div>

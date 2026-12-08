@@ -1,3 +1,5 @@
+import TeamLogo from "../../components/TeamLogo";
+import { formatScoreboardTeam } from "../../utils/scoreboardTeam";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import GameDetailsModal from "../../components/GameDetailsModal";
@@ -32,8 +34,8 @@ export default function NFLHome() {
             const data = await res.json();
             const games = data.events?.map(event => {
               const competition = event.competitions[0];
-              const homeTeam = competition.competitors.find(team => team.homeAway === 'home');
-              const awayTeam = competition.competitors.find(team => team.homeAway === 'away');
+              const homeTeam = competition?.competitors?.find(team => team.homeAway === 'home');
+              const awayTeam = competition?.competitors?.find(team => team.homeAway === 'away');
               
               return {
                 id: event.id,
@@ -41,18 +43,8 @@ export default function NFLHome() {
                 statusText: event.status.type.shortDetail,
                 period: event.status.period,
                 clock: event.status.displayClock,
-                homeTeam: {
-                  name: homeTeam.team.displayName,
-                  abbreviation: homeTeam.team.abbreviation,
-                  logo: homeTeam.team.logo,
-                  score: homeTeam.score
-                },
-                awayTeam: {
-                  name: awayTeam.team.displayName,
-                  abbreviation: awayTeam.team.abbreviation,
-                  logo: awayTeam.team.logo,
-                  score: awayTeam.score
-                }
+                homeTeam: formatScoreboardTeam(homeTeam),
+                awayTeam: formatScoreboardTeam(awayTeam)
               };
             }) || [];
             setLiveGames(games);
@@ -108,8 +100,8 @@ export default function NFLHome() {
       <div className={`grid grid-cols-1 ${FEATURES.bracket ? 'md:grid-cols-2' : 'md:grid-cols-1 max-w-md mx-auto'} gap-8 mb-8`}>
         <div className="bg-white rounded-lg shadow-md border border-gray-200 p-6">
           <div className="flex items-center mb-4">
-            <div className="bg-blue-100 rounded-lg p-3 mr-4">
-              <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="bg-gray-200 rounded-lg p-3 mr-4">
+              <svg className="w-8 h-8 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
               </svg>
             </div>
@@ -221,7 +213,8 @@ export default function NFLHome() {
                 {/* Away Team */}
                 <div className="flex items-center justify-between mb-3 p-3 bg-white rounded-lg">
                   <div className="flex items-center">
-                    <img 
+                    <TeamLogo
+                      teamName={game.awayTeam.name}
                       src={game.awayTeam.logo} 
                       alt={`${game.awayTeam.name} logo`}
                       className="w-8 h-8 mr-3"
@@ -237,7 +230,8 @@ export default function NFLHome() {
                 {/* Home Team */}
                 <div className="flex items-center justify-between mb-3 p-3 bg-white rounded-lg">
                   <div className="flex items-center">
-                    <img 
+                    <TeamLogo
+                      teamName={game.homeTeam.name}
                       src={game.homeTeam.logo} 
                       alt={`${game.homeTeam.name} logo`}
                       className="w-8 h-8 mr-3"

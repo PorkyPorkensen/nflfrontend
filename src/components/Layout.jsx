@@ -1,36 +1,39 @@
-import { Outlet, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Outlet } from 'react-router-dom';
 import Header from './Header';
-
+import logo from '../../assets/logo.png';
 
 export default function Layout() {
-  const location = useLocation();
-  
-  // Don't show LiveGamesHeader on home page or root
-  const showLiveGames = location.pathname !== '/' && !location.pathname.includes('/home');
+  const [theme, setTheme] = useState(() => {
+    try {
+      const saved = localStorage.getItem('sportsync-theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch (error) {
+      console.warn('Unable to read theme preference:', error);
+    }
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    try {
+      localStorage.setItem('sportsync-theme', theme);
+    } catch (error) {
+      console.warn('Unable to save theme preference:', error);
+    }
+  }, [theme]);
 
   return (
-    <div className="bg-gray-50 min-h-screen">
-      {/* Navigation Header */}
-      <Header />
-      
-      {/* Live Games Header - Shows on every page except home */}
-
-      
-      {/* Page Content */}
-      <Outlet />
-
-      {/* Footer */}
-      <footer className="mt-10 border-t border-gray-200 bg-white">
-        <div className="max-w-6xl mx-auto px-6 py-4 text-center">
-          <a
-            href="/privacy-policy.html"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm text-gray-600 hover:text-gray-800 underline"
-          >
-            Privacy Policy
-          </a>
-        </div>
+    <div className="site-shell">
+      <Header theme={theme} onToggleTheme={() => setTheme(current => current === 'light' ? 'dark' : 'light')} />
+      {import.meta.env.DEV && import.meta.env.MODE === 'cognito-prod-test' && (
+        <div className="environment-banner" role="status">Production Cognito pool test — predictions are disabled.</div>
+      )}
+      <main className="app-content"><Outlet /></main>
+      <footer className="site-footer">
+        <div><span className="footer-brand"><img src={logo} alt="" />SPORTSYNC<span>.</span></span><span>Stay close to the game.</span></div>
+        <a href="/privacy-policy.html" target="_blank" rel="noopener noreferrer">Privacy policy</a>
       </footer>
     </div>
   );

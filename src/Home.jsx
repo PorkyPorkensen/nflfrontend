@@ -1,6 +1,9 @@
+import TeamLogo from "./components/TeamLogo";
+import { formatScoreboardTeam } from "./utils/scoreboardTeam";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import GameDetailsModal from "./components/GameDetailsModal";
+import logo from "../assets/logo.png";
 
 export default function Home() {
   const [selectedDate, setSelectedDate] = useState(new Date());
@@ -94,26 +97,16 @@ export default function Home() {
             const data = await res.json();
             const games = data.events?.map(event => {
               const competition = event.competitions[0];
-              const homeTeam = competition.competitors.find(team => team.homeAway === 'home');
-              const awayTeam = competition.competitors.find(team => team.homeAway === 'away');
+              const homeTeam = competition?.competitors?.find(team => team.homeAway === 'home');
+              const awayTeam = competition?.competitors?.find(team => team.homeAway === 'away');
               return {
                 id: event.id,
                 status: event.status.type.state,
                 statusText: event.status.type.shortDetail,
                 period: event.status.period,
                 clock: event.status.displayClock,
-                homeTeam: {
-                  name: homeTeam.team.displayName,
-                  abbreviation: homeTeam.team.abbreviation,
-                  logo: homeTeam.team.logo,
-                  score: homeTeam.score
-                },
-                awayTeam: {
-                  name: awayTeam.team.displayName,
-                  abbreviation: awayTeam.team.abbreviation,
-                  logo: awayTeam.team.logo,
-                  score: awayTeam.score
-                }
+                homeTeam: formatScoreboardTeam(homeTeam),
+                awayTeam: formatScoreboardTeam(awayTeam)
               };
             }) || [];
             setNflGames(games);
@@ -134,26 +127,16 @@ export default function Home() {
             const data = await res.json();
             const games = data.events?.map(event => {
               const competition = event.competitions[0];
-              const homeTeam = competition.competitors.find(team => team.homeAway === 'home');
-              const awayTeam = competition.competitors.find(team => team.homeAway === 'away');
+              const homeTeam = competition?.competitors?.find(team => team.homeAway === 'home');
+              const awayTeam = competition?.competitors?.find(team => team.homeAway === 'away');
               return {
                 id: event.id,
                 status: event.status.type.state,
                 statusText: event.status.type.shortDetail,
                 period: event.status.period,
                 clock: event.status.displayClock,
-                homeTeam: {
-                  name: homeTeam.team.displayName,
-                  abbreviation: homeTeam.team.abbreviation,
-                  logo: homeTeam.team.logo,
-                  score: homeTeam.score
-                },
-                awayTeam: {
-                  name: awayTeam.team.displayName,
-                  abbreviation: awayTeam.team.abbreviation,
-                  logo: awayTeam.team.logo,
-                  score: awayTeam.score
-                }
+                homeTeam: formatScoreboardTeam(homeTeam),
+                awayTeam: formatScoreboardTeam(awayTeam)
               };
             }) || [];
             setNbaGames(games);
@@ -174,26 +157,16 @@ export default function Home() {
             const data = await res.json();
             const games = data.events?.map(event => {
               const competition = event.competitions[0];
-              const homeTeam = competition.competitors.find(team => team.homeAway === 'home');
-              const awayTeam = competition.competitors.find(team => team.homeAway === 'away');
+              const homeTeam = competition?.competitors?.find(team => team.homeAway === 'home');
+              const awayTeam = competition?.competitors?.find(team => team.homeAway === 'away');
               return {
                 id: event.id,
                 status: event.status.type.state,
                 statusText: event.status.type.shortDetail,
                 period: event.status.period,
                 clock: event.status.displayClock,
-                homeTeam: {
-                  name: homeTeam.team.displayName,
-                  abbreviation: homeTeam.team.abbreviation,
-                  logo: homeTeam.team.logo,
-                  score: homeTeam.score
-                },
-                awayTeam: {
-                  name: awayTeam.team.displayName,
-                  abbreviation: awayTeam.team.abbreviation,
-                  logo: awayTeam.team.logo,
-                  score: awayTeam.score
-                }
+                homeTeam: formatScoreboardTeam(homeTeam),
+                awayTeam: formatScoreboardTeam(awayTeam)
               };
             }) || [];
             setNhlGames(games);
@@ -214,26 +187,16 @@ export default function Home() {
             const data = await res.json();
             const games = data.events?.map(event => {
               const competition = event.competitions[0];
-              const homeTeam = competition.competitors.find(team => team.homeAway === 'home');
-              const awayTeam = competition.competitors.find(team => team.homeAway === 'away');
+              const homeTeam = competition?.competitors?.find(team => team.homeAway === 'home');
+              const awayTeam = competition?.competitors?.find(team => team.homeAway === 'away');
               return {
                 id: event.id,
                 status: event.status.type.state,
                 statusText: event.status.type.shortDetail,
                 period: event.status.period,
                 clock: event.status.displayClock,
-                homeTeam: {
-                  name: homeTeam.team.displayName,
-                  abbreviation: homeTeam.team.abbreviation,
-                  logo: homeTeam.team.logo,
-                  score: homeTeam.score
-                },
-                awayTeam: {
-                  name: awayTeam.team.displayName,
-                  abbreviation: awayTeam.team.abbreviation,
-                  logo: awayTeam.team.logo,
-                  score: awayTeam.score
-                }
+                homeTeam: formatScoreboardTeam(homeTeam),
+                awayTeam: formatScoreboardTeam(awayTeam)
               };
             }) || [];
             setMlbGames(games);
@@ -327,75 +290,38 @@ export default function Home() {
       return game.statusText;
     };
 
-    const bgColor = {
-      nfl: 'hover:border-blue-300',
-      nba: 'hover:border-orange-300',
-      nhl: 'hover:border-gray-400',
-      mlb: 'hover:border-amber-300'
-    }[sport];
-
-    const badgeBg = {
-      nfl: 'bg-blue-100 text-blue-800',
-      nba: 'bg-orange-100 text-orange-800',
-      nhl: 'bg-gray-100 text-gray-800',
-      mlb: 'bg-amber-100 text-amber-800'
-    }[sport];
-
     return (
-      <div
-        className={`bg-gray-50 border-2 border-gray-200 rounded-lg shadow-sm p-4 cursor-pointer hover:shadow-lg ${bgColor} transition-all duration-200`}
+      <button
+        type="button"
+        className="game-card"
         onClick={() => handleGameClick(game.id, sport)}
       >
-        <div className="text-center mb-3">
-          <span className={`inline-block px-3 py-1 rounded-full text-xs font-semibold font-roboto-condensed ${
-            game.status === 'in' ? 'bg-red-100 text-red-800' : game.status === 'pre' ? badgeBg : 'bg-gray-100 text-gray-800'
-          }`}>
-            {statusDisplay()}
+        <span className={`game-status${game.status === 'in' ? ' is-live' : ''}`}>{statusDisplay()}</span>
+        {[game.awayTeam, game.homeTeam].map((team, index) => (
+          <span className="game-team" key={index}>
+            <span className="game-team-name"><TeamLogo src={team.logo} alt="" teamName={team.name} /><span>{team.abbreviation}</span></span>
+            <span className="game-score">{team.score}</span>
           </span>
-        </div>
-
-        <div className="flex items-center justify-between mb-2 p-2 bg-white rounded">
-          <div className="flex items-center">
-            <img src={game.awayTeam.logo} alt={game.awayTeam.name} className="w-6 h-6 mr-2" />
-            <span className="font-bold text-sm">{game.awayTeam.abbreviation}</span>
-          </div>
-          <span className="font-bold text-lg">{game.awayTeam.score}</span>
-        </div>
-
-        <div className="flex items-center justify-between p-2 bg-white rounded">
-          <div className="flex items-center">
-            <img src={game.homeTeam.logo} alt={game.homeTeam.name} className="w-6 h-6 mr-2" />
-            <span className="font-bold text-sm">{game.homeTeam.abbreviation}</span>
-          </div>
-          <span className="font-bold text-lg">{game.homeTeam.score}</span>
-        </div>
-      </div>
+        ))}
+        <span className="game-card-hint">Game details <span aria-hidden="true">→</span></span>
+      </button>
     );
   };
 
-  const SportSection = ({ sport, games, icon, color }) => {
+  const SportSection = ({ sport, games, icon }) => {
     const isExpanded = expandedLeagues[sport] || false;
     const displayGames = isExpanded ? games : games.slice(0, gamesPerRow);
 
     return (
-      <div className="mb-8">
-        <div className="flex items-center mb-4">
-          <span className="text-3xl mr-3">{icon}</span>
-          <h3 className="text-2xl font-bold text-gray-800">{sport.toUpperCase()}</h3>
+      <div className="schedule-league">
+        <div className="schedule-league-heading">
+          <img src={icon} alt="" />
+          <h3>{sport.toUpperCase()}</h3>
+          <span>{games.length} {games.length === 1 ? 'game' : 'games'}</span>
         </div>
         {games.length > 0 ? (
           <>
-            <div 
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, 250px)',
-                gap: '1rem',
-                justifyContent: 'center',
-                margin: '0 auto',
-
-              }}
-              className="md:justify-start md:m-0"
-            >
+            <div className="game-grid">
               {displayGames.map(game => (
                 <GameCard key={game.id} game={game} sport={sport} />
               ))}
@@ -403,7 +329,7 @@ export default function Home() {
             {games.length > gamesPerRow && (
               <button
                 onClick={() => setExpandedLeagues(prev => ({ ...prev, [sport]: !isExpanded }))}
-                className="mt-4 px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-800 transition-colors text-sm font-roboto-condensed block mx-auto md:ml-2"
+                className="show-games-button"
               >
                 {isExpanded ? 'Show Less' : `Show More (${games.length - gamesPerRow} more)`}
               </button>
@@ -416,41 +342,46 @@ export default function Home() {
     );
   };
 
-  const allGamesEmpty = nflGames.length === 0 && nbaGames.length === 0 && nhlGames.length === 0 && mlbGames.length === 0;
+  const scheduledLeagues = [
+    { sport: 'nfl', games: nflGames, icon: '/nfl300.png' },
+    { sport: 'nba', games: nbaGames, icon: '/nba300.png' },
+    { sport: 'nhl', games: nhlGames, icon: '/nhl300.png' },
+    { sport: 'mlb', games: mlbGames, icon: '/mlb300.png' }
+  ].filter(league => league.games.length > 0)
+    .sort((a, b) => b.games.length - a.games.length);
+  const allGamesEmpty = scheduledLeagues.length === 0;
 
   return (
-    <div className="p-6 w-full max-w-6xl mx-auto">
+    <div className="home-page">
       {/* Header */}
-      <div className="text-center mb-16">
-        <div className="flex items-center flex-col justify-center md:flex-row">
-          <img 
-            src="/logo3.png" 
-            alt="SportSync" 
-            className="h-20 w-auto mr-3 mb-4 md:mb-0"
-            onError={(e) => {
-              e.target.style.display = 'none';
-              e.target.nextElementSibling.style.display = 'inline';
-            }}
-          />
-          <h1 className="text-5xl font-bold text-gray-800" style={{display: 'none'}}>SportSync</h1>
+      <section className="home-hero">
+        <div className="hero-copy">
+          <p className="eyebrow"><span className="live-dot" /> YOUR SPORTS, IN SYNC</p>
+          <h1>Every game.<br /><span>One place.</span></h1>
+          <p>Scores, standings, and the stories behind the numbers. Follow every league, all season long.</p>
+          <a href="#schedule" className="hero-link">Explore today's games <span aria-hidden="true">↗</span></a>
         </div>
-        <p className="text-xl text-gray-600 mt-8">
-          Your one-stop shop for live scores, standings, and player stats
-        </p>
-      </div>
+        <div className="hero-art" aria-hidden="true">
+          <span className="hero-art-caption">THE GAME NEVER STOPS</span>
+          <span className="hero-art-label">FOUR LEAGUES. ONE HOME.</span>
+          <div className="hero-orbit hero-orbit-one" /><div className="hero-orbit hero-orbit-two" />
+          <img src={logo} className="hero-art-mark" alt="" />
+        </div>
+      </section>
 
       {/* League Selection Cards */}
-      <div className="grid grid-cols-1 place-items-center md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
+      <section className="leagues-section">
+        <div className="section-heading"><div><p className="eyebrow">PICK YOUR LEAGUE</p><h2>Find your game<span className="accent-dot">.</span></h2></div><p>Four leagues. Endless stories.</p></div>
+      <div className="league-grid">
         {leagues.map((league) => (
           <Link
             key={league.name}
             to={league.path}
-            className="group relative overflow-hidden rounded-lg shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2"
-            style={{ width: '275px', height: '275px' }}
+            className="league-card"
           >
             {/* Background image */}
-            <div 
-              className="absolute inset-0"
+            <div
+              className="league-card-bg"
               style={{
                 backgroundImage: `url('${league.image}')`,
                 backgroundSize: 'cover',
@@ -459,18 +390,18 @@ export default function Home() {
             ></div>
             
             {/* Content */}
-            <div className="relative p-8 text-white flex flex-col justify-between min-h-64">
+            <div className="league-card-content">
               <div>
                 <img
                   src={league.icon}
                   alt=""
-                  className={`h-16 w-16 object-contain mb-4${league.name === "NBA" || league.name === "MLB" ? " rounded-md" : ""}`}
+                  className="league-card-logo"
                 />
-                <h2 className="text-4xl font-bold mb-2">{league.name}</h2>
-                <p className="text-lg opacity-90">{league.description}</p>
+                <h3>{league.name}</h3>
+                <p>{league.description}</p>
               </div>
               
-              <div className="flex items-center text-lg font-semibold">
+              <div className="league-card-link">
                 <span>Explore</span>
                 <svg className="w-5 h-5 ml-2 group-hover:translate-x-2 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -478,33 +409,31 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Hover effect border */}
-            <div className="absolute inset-0 border-2 border-white opacity-0 group-hover:opacity-100 transition-opacity rounded-lg"></div>
           </Link>
         ))}
       </div>
+      </section>
 
       {/* Live Games Section */}
-      {!allGamesEmpty && (
-        <div className="bg-white rounded-lg shadow-md border border-gray-200 p-6 mb-8">
-          <div className="flex items-center justify-between mb-6 flex-col md:flex-row gap-4">
-            <h3 className="text-2xl md:text-3xl font-bold text-gray-800 font-oswald">Schedule</h3>
+        <section id="schedule" className="schedule-panel">
+          <div className="schedule-heading">
+            <div><p className="eyebrow">THE DAILY LINEUP</p><h2>Schedule<span className="accent-dot">.</span></h2></div>
             
             {/* Date Navigation */}
-            <div className="flex flex-col items-center gap-3">
-              <div className="flex items-center gap-2">
+            <div className="date-nav-wrap">
+              <div className="date-nav">
                 <button 
                   onClick={handlePreviousDay}
-                  className="px-3 py-1 bg-gray-700 text-white rounded hover:bg-gray-800 transition-colors"
+                  aria-label="Previous day"
                 >
                   ←
                 </button>
-                <div className="px-4 py-2 bg-white border border-gray-300 rounded-lg font-semibold min-w-48 text-center font-roboto-condensed">
+                <div className="date-label">
                   {formatDate(selectedDate)}
                 </div>
                 <button 
                   onClick={handleNextDay}
-                  className="px-3 py-1 bg-gray-700 text-white rounded hover:bg-gray-800 transition-colors"
+                  aria-label="Next day"
                 >
                   →
                 </button>
@@ -512,7 +441,7 @@ export default function Home() {
               {selectedDate.toDateString() !== new Date().toDateString() && (
                 <button
                   onClick={handleToday}
-                  className="px-4 py-1 text-sm bg-gray-200 text-gray-800 rounded hover:bg-gray-300 transition-colors"
+                  className="today-button"
                 >
                   Go to Today
                 </button>
@@ -525,16 +454,16 @@ export default function Home() {
             <div className="flex justify-center items-center py-12">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-700"></div>
             </div>
+          ) : allGamesEmpty ? (
+            <p className="schedule-empty">No games scheduled for {formatDate(selectedDate)}.</p>
           ) : (
             <div className="space-y-8">
-              {nflGames.length > 0 && <SportSection sport="nfl" games={nflGames} icon="🏈" color="blue" />}
-              {nbaGames.length > 0 && <SportSection sport="nba" games={nbaGames} icon="🏀" color="orange" />}
-              {nhlGames.length > 0 && <SportSection sport="nhl" games={nhlGames} icon="🏒" color="gray" />}
-              {mlbGames.length > 0 && <SportSection sport="mlb" games={mlbGames} icon="⚾" color="amber" />}
+              {scheduledLeagues.map(league => (
+                <SportSection key={league.sport} {...league} />
+              ))}
             </div>
           )}
-        </div>
-      )}
+        </section>
 
       {/* Game Details Modal */}
       <GameDetailsModal
@@ -549,7 +478,7 @@ export default function Home() {
       />
 
       {/* Features Preview */}
-      <div className="bg-white rounded-lg shadow-md border border-gray-200 p-8 mb-8">
+      <div className="features-panel bg-white rounded-lg shadow-md border border-gray-200 p-8 mb-8">
         <h3 className="text-2xl font-bold text-gray-800 mb-6">What We Offer</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="flex items-start">
@@ -593,9 +522,9 @@ export default function Home() {
               </div>
             </div>
             <div>
-              <h4 className="text-lg font-semibold text-gray-800 mb-2">Predictions</h4>
+              <h4 className="text-lg font-semibold text-gray-800 mb-2">Player Stats</h4>
               <p className="text-gray-600">
-                Make predictions and compete with friends
+                Explore the players behind every game
               </p>
             </div>
           </div>

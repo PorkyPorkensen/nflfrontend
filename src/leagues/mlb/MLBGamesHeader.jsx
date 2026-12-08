@@ -1,32 +1,15 @@
+import { formatScoreboardTeam } from "../../utils/scoreboardTeam";
 import { useEffect, useState } from "react";
 import GameDetailsModal from "../../components/GameDetailsModal";
+import StandingsGameStrip from "../../components/StandingsGameStrip";
 
 export default function MLBGamesHeader() {
   const [liveGames, setLiveGames] = useState([]);
+  const [gamesLoading, setGamesLoading] = useState(true);
+  const [scoresError, setScoresError] = useState(null);
   const [selectedDate, setSelectedDate] = useState(() => new Date());
-  const [showAllGames, setShowAllGames] = useState(false);
-  const [screenSize, setScreenSize] = useState('mobile');
   const [selectedGameId, setSelectedGameId] = useState(null);
   const [showGameDetails, setShowGameDetails] = useState(false);
-
-  // Track screen size for responsive game display
-  useEffect(() => {
-    const updateScreenSize = () => {
-      if (window.innerWidth >= 1280) {
-        setScreenSize('xl'); // 4 games
-      } else if (window.innerWidth >= 1024) {
-        setScreenSize('lg'); // 3 games
-      } else if (window.innerWidth >= 768) {
-        setScreenSize('md'); // 2 games
-      } else {
-        setScreenSize('mobile'); // 1 game
-      }
-    };
-
-    updateScreenSize();
-    window.addEventListener('resize', updateScreenSize);
-    return () => window.removeEventListener('resize', updateScreenSize);
-  }, []);
 
   // Fetch MLB games
   const tryScoreboardAPI = async () => {
@@ -45,8 +28,8 @@ export default function MLBGamesHeader() {
         
         const games = data.events?.map(event => {
           const competition = event.competitions[0];
-          const homeTeam = competition.competitors.find(team => team.homeAway === 'home');
-          const awayTeam = competition.competitors.find(team => team.homeAway === 'away');
+          const homeTeam = competition?.competitors?.find(team => team.homeAway === 'home');
+          const awayTeam = competition?.competitors?.find(team => team.homeAway === 'away');
           
           return {
             id: event.id,
@@ -54,27 +37,22 @@ export default function MLBGamesHeader() {
             statusText: event.status.type.shortDetail,
             inning: event.status.inning,
             displayClock: event.status.displayClock,
-            homeTeam: {
-              name: homeTeam.team.displayName,
-              abbreviation: homeTeam.team.abbreviation,
-              logo: homeTeam.team.logo,
-              score: homeTeam.score
-            },
-            awayTeam: {
-              name: awayTeam.team.displayName,
-              abbreviation: awayTeam.team.abbreviation,
-              logo: awayTeam.team.logo,
-              score: awayTeam.score
-            }
+            homeTeam: formatScoreboardTeam(homeTeam),
+            awayTeam: formatScoreboardTeam(awayTeam)
           };
         }) || [];
+        setScoresError(null);
+        setGamesLoading(false);
         setLiveGames(games);
         return;
       }
+      throw new Error(`ESPN returned ${res.status}`);
     } catch (err) {
       console.error('Error fetching MLB games:', err);
+      setScoresError(err.message);
     }
     
+    setGamesLoading(false);
     setLiveGames([]);
   };
 
@@ -93,16 +71,6 @@ export default function MLBGamesHeader() {
     return () => clearInterval(interval);
   }, [liveGames]);
 
-  // Get default number of games to show based on screen size
-  const getDefaultGameCount = () => {
-    switch (screenSize) {
-      case 'xl': return 4;
-      case 'lg': return 3;
-      case 'md': return 2;
-      default: return 1;
-    }
-  };
-
   // Handle game click to show details
   const handleGameClick = (gameId) => {
     setSelectedGameId(gameId);
@@ -119,6 +87,7 @@ export default function MLBGamesHeader() {
   const handlePreviousDay = () => {
     const newDate = new Date(selectedDate);
     newDate.setDate(newDate.getDate() - 1);
+    setGamesLoading(true);
     setSelectedDate(newDate);
   };
 
@@ -126,13 +95,16 @@ export default function MLBGamesHeader() {
   const handleNextDay = () => {
     const newDate = new Date(selectedDate);
     newDate.setDate(newDate.getDate() + 1);
+    setGamesLoading(true);
     setSelectedDate(newDate);
   };
 
   // Handle date input change
   const handleDateChange = (e) => {
-    const date = new Date(e.target.value);
-    setSelectedDate(date);
+    if (!e.target.value) return;
+    const [year, month, day] = e.target.value.split('-').map(Number);
+    setGamesLoading(true);
+    setSelectedDate(new Date(year, month - 1, day));
   };
 
   // Format date for input field (YYYY-MM-DD)
@@ -143,99 +115,17 @@ export default function MLBGamesHeader() {
     return `${year}-${month}-${day}`;
   };
 
-  // Don't render if no games
-  if (liveGames.length === 0) {
-    return null;
-  }
-
   return (
-    <div className="p-06 w-full max-w-6xl mx-auto mb-8">
-      <div className="mb-4">
-        {/* Date Navigation */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
-          <div className="flex items-center gap-2 justify-center md:justify-start">
-            <button 
-              onClick={handlePreviousDay}
-              className="px-2 py-2 bg-amber-600 text-white rounded hover:bg-amber-700 transition-colors font-semibold"
-            >
-              ←
-            </button>
-            <span className="px-4 py-2 bg-white border border-gray-300 rounded-lg font-semibold text-center font-roboto-mono">
-              {formatDate(selectedDate)}
-            </span>
-            <button 
-              onClick={handleNextDay}
-              className="px-2 py-2 bg-amber-600 text-white rounded hover:bg-amber-700 transition-colors font-semibold"
-            >
-              →
-            </button>
-          </div>
-          <input
-            type="date"
-            value={formatDateForInput(selectedDate)}
-            onChange={handleDateChange}
-            className="px-4 py-2 bg-white border border-gray-300 rounded-lg font-roboto-mono focus:outline-none focus:ring-2 focus:ring-amber-500"
-          />
-          
-          {liveGames.length > getDefaultGameCount() && (
-            <button
-              onClick={() => setShowAllGames(!showAllGames)}
-              className="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 max-w-xs md:max-w-none w-full md:w-auto"
-            >
-              {showAllGames ? 'Show Less' : `Show All (${liveGames.length})`}
-            </button>
-          )}
+    <div className="standings-games-header">
+      <div className="standings-games-controls">
+        <div className="flex items-center gap-2">
+          <button type="button" aria-label="Previous day" onClick={handlePreviousDay} className="px-2 py-2 bg-amber-600 text-white rounded hover:bg-amber-700 font-semibold">&larr;</button>
+          <span className="px-4 py-2 bg-white border border-gray-300 rounded-lg font-semibold text-center font-roboto-mono">{formatDate(selectedDate)}</span>
+          <button type="button" aria-label="Next day" onClick={handleNextDay} className="px-2 py-2 bg-amber-600 text-white rounded hover:bg-amber-700 font-semibold">&rarr;</button>
         </div>
+        <input type="date" aria-label="Select game date" value={formatDateForInput(selectedDate)} onChange={handleDateChange} className="px-4 py-2 bg-white border border-gray-300 rounded-lg font-roboto-mono focus:outline-none focus:ring-2 focus:ring-amber-500" />
       </div>
-
-      <div className={`flex flex-wrap gap-4 ${screenSize === 'mobile' || screenSize === 'md' || (showAllGames ? liveGames : liveGames.slice(0, getDefaultGameCount())).length === 1 ? 'justify-center' : ''}`}>
-        {(showAllGames ? liveGames : liveGames.slice(0, getDefaultGameCount())).map(game => (
-          <div 
-            key={game.id} 
-            className="bg-white border border-gray-200 rounded-lg shadow-sm p-4 w-56 flex-shrink-0 cursor-pointer hover:shadow-md hover:border-amber-300 transition-all duration-200"
-            onClick={() => handleGameClick(game.id)}
-          >
-            {/* Game Status */}
-            <div className="text-center mb-3">
-              <span className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${
-                game.status === 'in' 
-                  ? 'bg-red-100 text-red-800' 
-                  : game.status === 'pre'
-                  ? 'bg-amber-100 text-amber-800'
-                  : 'bg-gray-100 text-gray-800'
-              }`}>
-                {game.statusText}
-              </span>
-            </div>
-
-            {/* Away Team */}
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center">
-                <img 
-                  src={game.awayTeam.logo} 
-                  alt={`${game.awayTeam.name} logo`}
-                  className="w-6 h-6 mr-2"
-                />
-                <span className="font-medium text-sm font-oswald">{game.awayTeam.abbreviation}</span>
-              </div>
-              <span className="font-bold text-lg font-roboto-mono">{game.awayTeam.score}</span>
-            </div>
-
-            {/* Home Team */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <img 
-                  src={game.homeTeam.logo} 
-                  alt={`${game.homeTeam.name} logo`}
-                  className="w-6 h-6 mr-2"
-                />
-                <span className="font-medium text-sm font-oswald">{game.homeTeam.abbreviation}</span>
-              </div>
-              <span className="font-bold text-lg font-roboto-mono">{game.homeTeam.score}</span>
-            </div>
-          </div>
-        ))}
-      </div>
+      <StandingsGameStrip games={liveGames} sport="mlb" loading={gamesLoading} error={scoresError} onSelectGame={handleGameClick} />
 
       {/* Game Details Modal */}
       {showGameDetails && (

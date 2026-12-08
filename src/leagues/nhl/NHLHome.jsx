@@ -1,3 +1,5 @@
+import TeamLogo from "../../components/TeamLogo";
+import { formatScoreboardTeam } from "../../utils/scoreboardTeam";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import GameDetailsModal from "../../components/GameDetailsModal";
@@ -32,8 +34,8 @@ export default function NHLHome() {
         const data = await res.json();
         const games = data.events?.map(event => {
           const competition = event.competitions[0];
-          const homeTeam = competition.competitors.find(team => team.homeAway === 'home');
-          const awayTeam = competition.competitors.find(team => team.homeAway === 'away');
+          const homeTeam = competition?.competitors?.find(team => team.homeAway === 'home');
+          const awayTeam = competition?.competitors?.find(team => team.homeAway === 'away');
           const seriesData = Array.isArray(competition.series)
             ? (competition.series.find(series => series?.type === 'playoff' && !series?.completed)
               || competition.series.find(series => series?.type === 'playoff')
@@ -48,18 +50,8 @@ export default function NHLHome() {
             clock: event.status.displayClock,
             seriesHeadline: seriesData?.description || '',
             seriesSummary: seriesData?.summary || '',
-            homeTeam: {
-              name: homeTeam.team.displayName,
-              abbreviation: homeTeam.team.abbreviation,
-              logo: homeTeam.team.logo,
-              score: homeTeam.score
-            },
-            awayTeam: {
-              name: awayTeam.team.displayName,
-              abbreviation: awayTeam.team.abbreviation,
-              logo: awayTeam.team.logo,
-              score: awayTeam.score
-            }
+            homeTeam: formatScoreboardTeam(homeTeam),
+            awayTeam: formatScoreboardTeam(awayTeam)
           };
         }) || [];
         setLiveGames(games);
@@ -241,7 +233,8 @@ export default function NHLHome() {
                 {/* Away Team */}
                 <div className="flex items-center justify-between mb-3 p-3 bg-white rounded-lg">
                   <div className="flex items-center">
-                    <img 
+                    <TeamLogo
+                      teamName={game.awayTeam.name}
                       src={game.awayTeam.logo} 
                       alt={`${game.awayTeam.name} logo`}
                       className="w-8 h-8 mr-3"
@@ -257,7 +250,8 @@ export default function NHLHome() {
                 {/* Home Team */}
                 <div className="flex items-center justify-between mb-3 p-3 bg-white rounded-lg">
                   <div className="flex items-center">
-                    <img 
+                    <TeamLogo
+                      teamName={game.homeTeam.name}
                       src={game.homeTeam.logo} 
                       alt={`${game.homeTeam.name} logo`}
                       className="w-8 h-8 mr-3"

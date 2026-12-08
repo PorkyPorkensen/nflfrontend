@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { auth } from './config';
+import { AuthContext } from '../auth/AuthContext';
 import { 
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -10,12 +11,6 @@ import {
   signInWithPopup,
   sendPasswordResetEmail
 } from 'firebase/auth';
-
-const AuthContext = createContext();
-
-export function useAuth() {
-  return useContext(AuthContext);
-}
 
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
@@ -59,18 +54,18 @@ export function AuthProvider({ children }) {
 
   // Log in function
   function login(email, password) {
-    console.log('🔐 AuthContext: Attempting login for:', email);
+    console.log('AuthContext: Attempting login for:', email);
     return signInWithEmailAndPassword(auth, email, password)
       .then((result) => {
-        console.log('🔐 AuthContext: Login successful:', result.user.uid);
+        console.log('AuthContext: Login successful:', result.user.uid);
         return result;
       })
       .catch((error) => {
-        console.error('🔐 AuthContext: Login failed:', error);
+        console.error('AuthContext: Login failed:', error);
         
         // If invalid credentials, suggest trying Google sign-in for existing accounts
         if (error.code === 'auth/invalid-credential') {
-          console.log('🔐 AuthContext: Account may have been converted to Google OAuth');
+          console.log('AuthContext: Account may have been converted to Google OAuth');
         }
         
         throw error;
@@ -79,22 +74,22 @@ export function AuthProvider({ children }) {
 
   // Google sign-in function
   async function signInWithGoogle() {
-    console.log('🔐 AuthContext: Attempting Google sign-in');
+    console.log('AuthContext: Attempting Google sign-in');
     const provider = new GoogleAuthProvider();
     
     try {
       const result = await signInWithPopup(auth, provider);
-      console.log('🔐 AuthContext: Google sign-in successful:', result.user.uid);
+      console.log('AuthContext: Google sign-in successful:', result.user.uid);
       return result;
     } catch (error) {
-      console.error('🔐 AuthContext: Google sign-in failed:', error);
+      console.error('AuthContext: Google sign-in failed:', error);
       throw error;
     }
   }
 
   // Logout function
   function logout() {
-    console.log('🔐 AuthContext: Logging out');
+    console.log('AuthContext: Logging out');
     return signOut(auth);
   }
   // Reset password function
@@ -110,9 +105,9 @@ export function AuthProvider({ children }) {
   }
 
   useEffect(() => {
-    console.log('🔐 AuthContext: Setting up auth state listener');
+    console.log('AuthContext: Setting up auth state listener');
     const unsubscribe = onAuthStateChanged(auth, (user) => {
-      console.log('🔐 AuthContext: Auth state changed:', user ? {
+      console.log('AuthContext: Auth state changed:', user ? {
         uid: user.uid,
         email: user.email,
         displayName: user.displayName
@@ -125,6 +120,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = {
+    provider: 'firebase',
     currentUser,
     signup,
     login,

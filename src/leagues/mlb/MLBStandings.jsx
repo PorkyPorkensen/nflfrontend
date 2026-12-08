@@ -1,3 +1,4 @@
+import TeamLogo from "../../components/TeamLogo";
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import MLBGamesHeader from './MLBGamesHeader';
@@ -257,13 +258,11 @@ export default function MLBStandings() {
                         </div>
                         
                         {/* Team Logo */}
-                        {team.logo && (
-                          <img 
-                            src={team.logo} 
-                            alt={`${team.name} logo`}
-                            className="w-10 h-10 mr-4 rounded-full"
-                          />
-                        )}
+                        <TeamLogo
+                          src={team.logo}
+                          alt={`${team.name} logo`}
+                          className="w-10 h-10 mr-4 rounded-full"
+                        />
                         
                         {/* Team Info */}
                         <div className="flex-1 min-w-0 mr-2">
@@ -335,13 +334,11 @@ export default function MLBStandings() {
                           onClick={() => handleTeamClick(team)}
                         >
                           <div className="flex items-center min-w-0 flex-1">
-                            {team.logo && (
-                              <img 
-                                src={team.logo} 
-                                alt={team.abbreviation}
-                                className="w-6 h-6 mr-2 rounded-full flex-shrink-0"
-                              />
-                            )}
+                            <TeamLogo
+                              src={team.logo}
+                              alt={team.abbreviation}
+                              className="w-6 h-6 mr-2 rounded-full flex-shrink-0"
+                            />
                             <span className={`text-xs font-bold font-oswald truncate ${
                               isPlayoff ? 'text-amber-600' : isWildCard ? 'text-amber-500' : 'text-gray-800'
                             }`}>

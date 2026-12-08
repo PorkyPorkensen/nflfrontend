@@ -1,3 +1,4 @@
+import TeamLogo from "../../components/TeamLogo";
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import useCurrentSeason from '../../hooks/useCurrentSeason';
@@ -223,20 +224,19 @@ export default function NHLTeamPage() {
         <div className="bg-gray-900/60 px-8 py-10">
           <button
             onClick={() => navigate(-1)}
-            className="mb-4 text-white bg-gray-700 hover:opacity-80 transition"
+            className="mb-4 px-3 py-2 rounded-lg text-white bg-gray-700 hover:opacity-80 transition"
           >
             ← Back
           </button>
           
           <div className="flex items-start gap-6">
             {/* Team Logo */}
-            {teamData?.logo && (
-              <img
-                src={teamData.logo}
-                alt={teamData.displayName}
-                className="w-32 h-32 md:w-40 md:h-40 rounded-lg object-contain p-4"
-                onError={(e) => { e.target.style.display = 'none'; }}
-              />
+            {teamData && (
+                <TeamLogo
+                  src={teamData.logo}
+                  alt={teamData.displayName}
+                  className="w-32 h-32 md:w-40 md:h-40 rounded-lg object-contain p-4"
+                />
             )}
             
             {/* Team Info */}

@@ -242,6 +242,28 @@ export const getDisplayedTeamStats = (stats, sport, gameState) => {
   );
 };
 
+export const getTeamStatComparisons = (teams, sport, gameState) => {
+  if (!Array.isArray(teams) || teams.length === 0) return [];
+
+  const teamStats = teams.map((entry) => {
+    const statsByName = new Map();
+    getDisplayedTeamStats(entry?.statistics, sport, gameState).forEach((stat) => {
+      if (stat?.name) statsByName.set(stat.name, stat);
+    });
+    return { team: entry?.team, statsByName };
+  });
+
+  return getDisplayedTeamStats(teams[0]?.statistics, sport, gameState).map((stat) => ({
+    stat,
+    values: teamStats.map(({ team, statsByName }) => {
+      const teamStat = statsByName.get(stat?.name);
+      const value = teamStat?.displayValue !== '' && teamStat?.displayValue != null
+        ? teamStat.displayValue : (teamStat?.value ?? 'N/A');
+      return { team, value };
+    }),
+  }));
+};
+
 const formatStatNameFallback = (value) =>
   String(value || '')
     .replace(/([a-z])([A-Z])/g, '$1 $2')

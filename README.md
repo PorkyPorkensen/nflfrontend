@@ -1,5 +1,69 @@
 # React + Vite
 
+## Appearance
+
+The header theme toggle switches between light and dark mode and saves the
+preference in browser local storage. Without a saved preference, the app uses
+the system color scheme. The redesign uses the existing league artwork in
+`public`; no additional images are required.
+
+## Cognito sign-in
+
+The app signs in with Amazon Cognito whenever the public Cognito configuration
+(`VITE_COGNITO_USER_POOL_ID`, `VITE_COGNITO_CLIENT_ID`, and
+`VITE_COGNITO_DOMAIN`) is present; otherwise it falls back to the legacy
+Firebase provider. Production builds read the committed `.env.production`,
+which holds only public identifiers for the production user pool, the live
+website app client, and the production predictions API. The sign-in redirect
+uses the current origin, so every origin that serves the app — including
+`https://www.sportsync.cc` and `https://sportsync.cc` — must be registered on
+the app client as both a callback and a sign-out URL (with a trailing slash),
+and the client must have a managed login style assigned. Existing Firebase
+accounts do not migrate; users create new Cognito accounts.
+
+The predictions page and nav link appear whenever Cognito is configured and
+`VITE_PREDICTIONS_API_URL` is also set. The production predictions API requires
+the live app client's tokens and only allows the production origins in CORS.
+
+To test Cognito locally against the development pool, put the public user pool
+ID, app client ID, and Cognito domain in the ignored `.env.cognito.local` file
+as `VITE_COGNITO_USER_POOL_ID`,
+`VITE_COGNITO_CLIENT_ID`, and `VITE_COGNITO_DOMAIN`, then run:
+
+```bash
+npm run dev:cognito
+```
+
+Open `http://localhost:5173/`. The public app client must have no client secret;
+its managed login configuration needs the authorization code grant, `openid`,
+`email`, and `profile` scopes, and `http://localhost:5173/` as both a callback
+and a sign-out URL. The app uses PKCE. The command requires port 5173 instead
+of silently switching to a port that Cognito does not allow.
+
+Cognito development sign-in and predictions use this development mode. Set
+`VITE_PREDICTIONS_API_URL` in `.env.cognito.local` to the separate development
+HTTP API invoke URL, then restart Vite. Its `GET /predictions` and
+`PUT /predictions` routes must both use the Cognito JWT authorizer with the
+`openid` scope; CORS must allow `http://localhost:5173`, GET, PUT, OPTIONS,
+Authorization, and Content-Type. The browser sends the Cognito access token.
+Picks are for the current Eastern calendar day and close 10 seconds before the
+scheduled start. Development has no daily cap. When predictions are loaded, the
+API checks ESPN for unsettled games and saves confirmed results for that user.
+Ties and canceled games are void and excluded from accuracy; postponed games
+remain pending. Results are not checked in the background, and settled results
+are not automatically revised if ESPN later corrects them. The leaderboard is
+not implemented. Existing Firebase accounts and old Firebase-authenticated
+bracket endpoints do not migrate automatically.
+
+To test a separate production pool locally without connecting the live site,
+create a separate public test app client in that pool with the same scopes and
+localhost callback/sign-out URLs. Put its public pool ID, test client ID, and
+domain in the ignored `.env.cognito-prod-test.local` using the same
+`VITE_COGNITO_*` variable names, then run `npm run dev:cognito-prod-test`.
+This mode uses the production pool and creates real production-pool accounts;
+it disables predictions (its env file omits `VITE_PREDICTIONS_API_URL`) and
+leaves the normal Cognito development mode and the production build unchanged.
+
 ## Backend API
 
 Production builds default to the API Gateway HTTP API configured in

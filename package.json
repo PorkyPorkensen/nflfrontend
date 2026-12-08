@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:cognito": "vite --mode cognito --port 5173 --strictPort",
+    "dev:cognito-prod-test": "vite --mode cognito-prod-test --port 5173 --strictPort",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
@@ -20,6 +22,7 @@
     "@capacitor/core": "^8.3.0",
     "firebase": "^12.6.0",
     "html2canvas": "^1.4.1",
+    "oidc-client-ts": "^3.5.0",
     "react": "^19.2.0",
     "react-confetti": "^6.4.0",
     "react-dom": "^19.2.0",
