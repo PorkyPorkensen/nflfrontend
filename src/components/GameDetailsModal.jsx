@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import PlayerDetailsModal from "./PlayerDetailsModal";
+import TeamLogo from "./TeamLogo";
 import {
   getDisplayColumnConfig,
-  getDisplayedTeamStats,
+  getTeamStatComparisons,
   getMergedPlayerStatsForGroup,
   getStatHeaderTooltip,
   getStatLabel,
@@ -235,6 +236,7 @@ function GameDetailsContent({ gameDetails, onClose, sport = 'nfl', colors = { bg
   const competition = header?.competitions?.[0];
   const homeTeam = competition?.competitors?.find(team => team.homeAway === 'home');
   const awayTeam = competition?.competitors?.find(team => team.homeAway === 'away');
+  const canOpenTeam = (team) => Boolean(team?.id) && team?.abbreviation?.toUpperCase() !== 'TBD' && team?.displayName?.toUpperCase() !== 'TBD';
   const seriesList = Array.isArray(competition?.series)
     ? competition.series
     : (competition?.series ? [competition.series] : []);
@@ -277,6 +279,7 @@ function GameDetailsContent({ gameDetails, onClose, sport = 'nfl', colors = { bg
       }))
     : [];
   const bettingLines = pickcenterLines.length > 0 ? pickcenterLines : competitionOddsLines;
+  const teamStatComparisons = getTeamStatComparisons(boxscore?.teams, sport, competition?.status?.type?.state);
 
 
   // Helper function to format team data for NBATeamModal
@@ -385,15 +388,13 @@ function GameDetailsContent({ gameDetails, onClose, sport = 'nfl', colors = { bg
       <div className="mb-12 mt-2 pr-2 md:pr-8">
         <div className="flex flex-col md:flex-row items-center justify-center mb-4 space-y-4 md:space-y-0">
           {/* Away Team */}
-          <div className="flex items-center mr-0 md:mr-8 w-full md:w-auto cursor-pointer hover:opacity-75 transition-opacity" onClick={() => getSportLower() === 'nfl' ? handleNFLTeamClick(awayTeam?.team) : onTeamClick(awayTeam?.team || formatTeamForModal(awayTeam?.team))}>
-            {(awayTeam?.team?.logo || awayTeam?.team?.logos?.[0]?.href) && (
-              <img 
-                src={awayTeam.team.logo || awayTeam.team.logos[0].href} 
-                alt={awayTeam.team?.displayName || 'Away Team'}
-                className="w-10 h-10 md:w-12 md:h-12 mr-3"
-                onError={(e) => { e.target.style.display = 'none'; }}
-              />
-            )}
+          <div className={`flex items-center mr-0 md:mr-8 w-full md:w-auto ${canOpenTeam(awayTeam?.team) ? 'cursor-pointer hover:opacity-75 transition-opacity' : ''}`} onClick={() => canOpenTeam(awayTeam?.team) && (getSportLower() === 'nfl' ? handleNFLTeamClick(awayTeam.team) : onTeamClick(awayTeam.team || formatTeamForModal(awayTeam.team)))}>
+            <TeamLogo
+              src={awayTeam?.team?.logo || awayTeam?.team?.logos?.[0]?.href}
+              teamName={awayTeam?.team?.abbreviation}
+              alt={awayTeam?.team?.displayName || 'Away Team'}
+              className="w-10 h-10 md:w-12 md:h-12 mr-3"
+            />
             <div className="flex-1 md:flex-none">
               <h2 className="text-lg md:text-xl font-bold font-oswald">{awayTeam?.team?.location || awayTeam?.team?.displayName || 'Away Team'}</h2>
               <p className="text-gray-600 font-roboto-condensed text-lg">{awayTeam?.team?.name || awayTeam?.team?.shortDisplayName || ''}</p>
@@ -401,7 +402,7 @@ function GameDetailsContent({ gameDetails, onClose, sport = 'nfl', colors = { bg
                 <p className="text-gray-500 font-roboto-condensed text-sm mt-1">{getTeamRecord(awayTeam)}</p>
               )}
             </div>
-            <div className="ml-auto md:ml-4 text-2xl md:text-3xl font-bold font-roboto-mono">
+            <div className="game-header-score ml-auto md:ml-4 text-2xl md:text-3xl font-bold font-roboto-mono">
               {awayTeam?.score || '0'}
             </div>
           </div>
@@ -410,15 +411,13 @@ function GameDetailsContent({ gameDetails, onClose, sport = 'nfl', colors = { bg
           <div className="mx-2 md:mx-4 text-gray-400 font-bold text-sm md:text-base">VS</div>
 
           {/* Home Team */}
-          <div className="flex items-center ml-0 md:ml-8 w-full md:w-auto cursor-pointer hover:opacity-75 transition-opacity" onClick={() => getSportLower() === 'nfl' ? handleNFLTeamClick(homeTeam?.team) : onTeamClick(homeTeam?.team || formatTeamForModal(homeTeam?.team))}>
-            {(homeTeam?.team?.logo || homeTeam?.team?.logos?.[0]?.href) && (
-              <img 
-                src={homeTeam.team.logo || homeTeam.team.logos[0].href} 
-                alt={homeTeam.team?.displayName || 'Home Team'}
-                className="w-10 h-10 md:w-12 md:h-12 mr-3"
-                onError={(e) => { e.target.style.display = 'none'; }}
-              />
-            )}
+          <div className={`flex items-center ml-0 md:ml-8 w-full md:w-auto ${canOpenTeam(homeTeam?.team) ? 'cursor-pointer hover:opacity-75 transition-opacity' : ''}`} onClick={() => canOpenTeam(homeTeam?.team) && (getSportLower() === 'nfl' ? handleNFLTeamClick(homeTeam.team) : onTeamClick(homeTeam.team || formatTeamForModal(homeTeam.team)))}>
+            <TeamLogo
+              src={homeTeam?.team?.logo || homeTeam?.team?.logos?.[0]?.href}
+              teamName={homeTeam?.team?.abbreviation}
+              alt={homeTeam?.team?.displayName || 'Home Team'}
+              className="w-10 h-10 md:w-12 md:h-12 mr-3"
+            />
             <div className="flex-1 md:flex-none">
               <h2 className="text-lg md:text-xl font-bold font-oswald">{homeTeam?.team?.location || homeTeam?.team?.displayName || 'Home Team'}</h2>
               <p className="text-gray-600 font-roboto-condensed text-lg">{homeTeam?.team?.name || homeTeam?.team?.shortDisplayName || ''}</p>
@@ -426,7 +425,7 @@ function GameDetailsContent({ gameDetails, onClose, sport = 'nfl', colors = { bg
                 <p className="text-gray-500 font-roboto-condensed text-sm mt-1">{getTeamRecord(homeTeam)}</p>
               )}
             </div>
-            <div className="ml-auto md:ml-4 text-2xl md:text-3xl font-bold font-roboto-mono">
+            <div className="game-header-score ml-auto md:ml-4 text-2xl md:text-3xl font-bold font-roboto-mono">
               {homeTeam?.score || '0'}
             </div>
           </div>
@@ -480,142 +479,116 @@ function GameDetailsContent({ gameDetails, onClose, sport = 'nfl', colors = { bg
         </div>
       </div>
 
-      {/* Team Stats - Full width centered section */}
       {(getSportLower() !== 'mlb' || (getSportLower() === 'mlb' && header?.competitions?.[0]?.status?.type?.state === 'pre')) && boxscore?.teams && Array.isArray(boxscore.teams) && boxscore.teams.length > 0 && (
-        <div className="flex justify-center">
-          <div className="bg-gray-50 rounded-lg p-4 mb-4 border border-gray-300 w-full md:mb-8" style={{ width: '90%' }}>
+        <section className="game-detail-panel game-team-stats">
             {getSportLower() === 'mlb' && header?.competitions?.[0]?.status?.type?.state === 'pre' ? (
-              // MLB: Show game projection win percentage (only for scheduled games)
               <>
-                <h3 className="text-lg font-semibold mb-3 text-center font-oswald">Game Projection</h3>
-                <div className="grid grid-cols-2 gap-4">
+                <h3 className="game-detail-heading">Game Projection</h3>
+                <div className="game-projection-grid">
                   {gameDetails?.predictor ? (
                     <>
-                      {/* Away Team Projection */}
-                      <div className="bg-white rounded p-4 border border-gray-200 text-center">
+                      <div className="game-projection-card">
                         <div className="flex items-center justify-center gap-2 mb-2">
-                          {awayTeam?.team?.logo && (
-                            <img 
-                              src={awayTeam.team.logo} 
-                              alt={awayTeam.team?.name || 'Away'} 
-                              className="w-6 h-6"
-                              onError={(e) => { e.target.style.display = 'none'; }}
-                            />
-                          )}
+                          <TeamLogo
+                            src={awayTeam?.team?.logo}
+                            teamName={awayTeam?.team?.abbreviation}
+                            alt={awayTeam?.team?.name || 'Away'}
+                            className="w-6 h-6"
+                          />
                           <span className="font-medium text-sm">{awayTeam?.team?.abbreviation || 'Away'}</span>
                         </div>
-                        <div className="text-2xl font-bold" style={{color: colors.bg === 'amber' ? '#b45309' : '#3b82f6'}}>
-                          {gameDetails.predictor.awayTeam?.gameProjection 
+                        <div className="game-projection-value">
+                          {gameDetails.predictor.awayTeam?.gameProjection != null
                             ? `${gameDetails.predictor.awayTeam.gameProjection}%`
                             : 'N/A'
                           }
                         </div>
-                        <p className="text-xs text-gray-500 mt-1">Win Probability</p>
+                        <p className="game-detail-caption">Win probability</p>
                       </div>
 
-                      {/* Home Team Projection */}
-                      <div className="bg-white rounded p-4 border border-gray-200 text-center">
+                      <div className="game-projection-card">
                         <div className="flex items-center justify-center gap-2 mb-2">
-                          {homeTeam?.team?.logo && (
-                            <img 
-                              src={homeTeam.team.logo} 
-                              alt={homeTeam.team?.name || 'Home'} 
-                              className="w-6 h-6"
-                              onError={(e) => { e.target.style.display = 'none'; }}
-                            />
-                          )}
+                          <TeamLogo
+                            src={homeTeam?.team?.logo}
+                            teamName={homeTeam?.team?.abbreviation}
+                            alt={homeTeam?.team?.name || 'Home'}
+                            className="w-6 h-6"
+                          />
                           <span className="font-medium text-sm">{homeTeam?.team?.abbreviation || 'Home'}</span>
                         </div>
-                        <div className="text-2xl font-bold" style={{color: colors.bg === 'amber' ? '#b45309' : '#3b82f6'}}>
-                          {gameDetails.predictor.homeTeam?.gameProjection 
+                        <div className="game-projection-value">
+                          {gameDetails.predictor.homeTeam?.gameProjection != null
                             ? `${gameDetails.predictor.homeTeam.gameProjection}%`
                             : 'N/A'
                           }
                         </div>
-                        <p className="text-xs text-gray-500 mt-1">Win Probability</p>
+                        <p className="game-detail-caption">Win probability</p>
                       </div>
                     </>
                   ) : (
-                    <div className="col-span-2 text-center text-gray-500">No projection data available</div>
+                    <p className="game-detail-empty">No projection data available.</p>
                   )}
                 </div>
               </>
             ) : (
-              // NFL/NBA/NHL stats: flat array structure
-              <>
-                <h3 className="text-lg font-semibold mb-3 font-oswald">Team Stats</h3>
-                <div className="overflow-x-auto">
-                  {(() => {
-                    const headerStats = Array.isArray(boxscore.teams[0]?.statistics)
-                      ? getDisplayedTeamStats(boxscore.teams[0].statistics, sport, header?.competitions?.[0]?.status?.type?.state)
-                      : [];
-
-                    return (
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b">
-                        <th className="text-left py-2 pr-6">Team</th>
-                        {headerStats.map((stat, idx) => (
-                          <th key={idx} className="text-center px-3 py-2 whitespace-nowrap" title={getStatHeaderTooltip(stat, sport)}>
-                            {(getSportLower() === 'nba' || getSportLower() === 'nfl') 
-                              ? getStatLabel(stat?.name || stat?.abbreviation || `Stat ${idx + 1}`, sport)
-                              : (stat?.abbreviation || stat?.name || `Stat ${idx + 1}`)
-                            }
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {boxscore.teams.map((team, idx) => {
-                        const displayedTeamStats = getDisplayedTeamStats(team?.statistics, sport, header?.competitions?.[0]?.status?.type?.state);
-                        const teamStatsByName = {};
-
-                        displayedTeamStats.forEach((stat) => {
-                          if (stat?.name) {
-                            teamStatsByName[stat.name] = stat;
-                          }
-                        });
-
-                        const orderedTeamStats = headerStats.map((headerStat) => teamStatsByName[headerStat?.name]);
-
-                        return (
-                          <tr key={idx} className="border-b">
-                            <td className="py-2 pr-6">
-                              <div className="flex items-center gap-2">
-                                {team?.team?.logo && (
-                                  <img 
-                                    src={team.team.logo} 
-                                    alt={team.team?.name || 'Team'} 
-                                    className="w-6 h-6 flex-shrink-0"
-                                    onError={(e) => { e.target.style.display = 'none'; }}
-                                  />
-                                )}
-                                <span className="font-medium">{team?.team?.abbreviation || 'Team'}</span>
-                              </div>
-                            </td>
-                            {orderedTeamStats.map((stat, statIdx) => (
-                              <td key={statIdx} className="text-center px-3 py-2">{stat?.displayValue || stat?.value || 'N/A'}</td>
-                            ))}
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                    );
-                  })()}
+              <details open>
+                <summary className="game-section-toggle">
+                  <h3 className="game-detail-heading">Team Stats</h3>
+                  <svg className="game-section-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </summary>
+                <div className="game-stats-teams">
+                  {boxscore.teams.map((team, idx) => (
+                    <span key={team?.team?.id || idx}>
+                      <TeamLogo
+                        src={team?.team?.logo}
+                        teamName={team?.team?.abbreviation}
+                        alt=""
+                      />
+                      {team?.team?.abbreviation || 'Team'}
+                    </span>
+                  ))}
                 </div>
-              </>
+                {teamStatComparisons.length === 0 ? (
+                  <p className="game-detail-empty">No team statistics available.</p>
+                ) : (
+                  <ul className="game-stat-grid">
+                      {teamStatComparisons.map(({ stat, values }, idx) => (
+                        <li className="game-stat-card" key={idx}>
+                          <span className="game-stat-label" title={getStatHeaderTooltip(stat, sport)}>
+                            {(getSportLower() === 'nba' || getSportLower() === 'nfl')
+                              ? getStatLabel(stat?.name || stat?.abbreviation || `Stat ${idx + 1}`, sport)
+                              : (stat?.abbreviation || stat?.name || `Stat ${idx + 1}`)}
+                          </span>
+                          <div className="game-stat-values">
+                            {values.map(({ team, value }, teamIdx) => (
+                              <span key={team?.id || teamIdx}>
+                                <span className="game-stat-team-name">{team?.abbreviation || 'Team'}</span>
+                                <strong>{value}</strong>
+                              </span>
+                            ))}
+                          </div>
+                        </li>
+                      ))}
+                  </ul>
+                )}
+              </details>
             )}
-          </div>
-        </div>
+        </section>
       )}
 
       {/* Player Box Score */}
       {boxscore?.players && Array.isArray(boxscore.players) && boxscore.players.some((pg) =>
         Array.isArray(pg?.statistics) && pg.statistics.some((statGroup) => Array.isArray(statGroup?.athletes) && statGroup.athletes.length > 0)
       ) && (
-        <div className="mt-6 bg-gray-50 rounded-lg p-4 border border-gray-300">
-          <h3 className="text-lg font-semibold mb-3 font-oswald">Player Box Score</h3>
+        <details open className="game-box-score mt-6 bg-gray-50 rounded-lg p-4 border border-gray-300">
+          <summary className="game-section-toggle">
+            <h3 className="game-detail-heading">Player Box Score</h3>
+            <svg className="game-section-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
           <div className="overflow-x-auto">
             {boxscore.players.map((playerGroup, groupIdx) => {
               const mergedGroup = getMergedPlayerStatsForGroup(playerGroup);
@@ -679,7 +652,7 @@ function GameDetailsContent({ gameDetails, onClose, sport = 'nfl', colors = { bg
               );
             })}
           </div>
-        </div>
+        </details>
       )}
 
             {/* Win Probability - Only show for live games */}
@@ -714,14 +687,12 @@ function GameDetailsContent({ gameDetails, onClose, sport = 'nfl', colors = { bg
                       {/* Away Team Win Probability */}
                       <div className="flex justify-between items-center py-3">
                         <div className="flex items-center">
-                          {(awayTeam?.team?.logo || awayTeam?.team?.logos?.[0]?.href) && (
-                            <img 
-                              src={awayTeam.team.logo || awayTeam.team.logos[0].href} 
-                              alt={awayTeam.team?.displayName || 'Away Team'} 
-                              className="w-6 h-6 mr-2"
-                              onError={(e) => { e.target.style.display = 'none'; }}
-                            />
-                          )}
+                          <TeamLogo
+                            src={awayTeam?.team?.logo || awayTeam?.team?.logos?.[0]?.href}
+                            teamName={awayTeam?.team?.abbreviation}
+                            alt={awayTeam?.team?.displayName || 'Away Team'}
+                            className="w-6 h-6 mr-2"
+                          />
                           <span className="font-medium">{awayTeam?.team?.abbreviation || 'Away'}</span>
                         </div>
                         <div className="text-xl font-bold">
@@ -732,14 +703,12 @@ function GameDetailsContent({ gameDetails, onClose, sport = 'nfl', colors = { bg
                       {/* Home Team Win Probability */}
                       <div className="flex justify-between items-center py-3">
                         <div className="flex items-center">
-                          {(homeTeam?.team?.logo || homeTeam?.team?.logos?.[0]?.href) && (
-                            <img 
-                              src={homeTeam.team.logo || homeTeam.team.logos[0].href} 
-                              alt={homeTeam.team?.displayName || 'Home Team'} 
-                              className="w-6 h-6 mr-2"
-                              onError={(e) => { e.target.style.display = 'none'; }}
-                            />
-                          )}
+                          <TeamLogo
+                            src={homeTeam?.team?.logo || homeTeam?.team?.logos?.[0]?.href}
+                            teamName={homeTeam?.team?.abbreviation}
+                            alt={homeTeam?.team?.displayName || 'Home Team'}
+                            className="w-6 h-6 mr-2"
+                          />
                           <span className="font-medium">{homeTeam?.team?.abbreviation || 'Home'}</span>
                         </div>
                         <div className="text-xl font-bold">
@@ -754,139 +723,111 @@ function GameDetailsContent({ gameDetails, onClose, sport = 'nfl', colors = { bg
           </div>
         )}
 
-      {/* Stats Sections - Game Info and Betting Lines */}
-      <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-        {/* Game Information */}
+      <div className="game-detail-grid">
         {gameInfo && (
-          <div className="bg-gray-50 rounded-lg p-4 border border-gray-300">
-            <h3 className="text-lg font-semibold mb-3">Game Information</h3>
-            <div className="space-y-2 text-sm">
-              {gameInfo.attendance && (
-                <p><span className="font-medium">Attendance:</span> {String(gameInfo.attendance).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}</p>
+          <section className="game-detail-panel">
+            <h3 className="game-detail-heading">Game Information</h3>
+            <dl className="game-info-list">
+              {gameInfo.attendance != null && (
+                <div><dt>Attendance</dt><dd>{String(gameInfo.attendance).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}</dd></div>
               )}
-              {/* Show game date and time */}
               {header?.competitions?.[0]?.date && (
-                <p><span className="font-medium">Game Time:</span> {new Date(header.competitions[0].date).toLocaleDateString('en-US', { 
+                <div><dt>Game time</dt><dd>{new Date(header.competitions[0].date).toLocaleDateString('en-US', {
                   weekday: 'long', 
                   year: 'numeric', 
                   month: 'long', 
                   day: 'numeric',
                   hour: 'numeric',
                   minute: '2-digit'
-                })}</p>
+                })}</dd></div>
               )}
               {gameInfo?.venue && (
-                <p>
-                  <span className="font-medium">Venue:</span> {String(gameInfo.venue.fullName || 'Stadium')}
+                <div>
+                  <dt>Venue</dt><dd>{String(gameInfo.venue.fullName || 'Stadium')}
                   {gameInfo.venue.address?.city ? ` • ${String(gameInfo.venue.address.city)}` : ''}
-                </p>
+                  </dd>
+                </div>
               )}
               {playoffSeriesHeadline && (
-                <p><span className="font-medium">Series:</span> {playoffSeriesHeadline}</p>
+                <div><dt>Series</dt><dd>{playoffSeriesHeadline}</dd></div>
               )}
-              {/* Show season info */}
               {header?.season && (
-                <p><span className="font-medium">Season:</span> {header.season.year} {header.season.type === 2 ? 'Regular Season' : header.season.type === 3 ? 'Playoffs' : 'Preseason'}</p>
+                <div><dt>Season</dt><dd>{header.season.year} {header.season.type === 2 ? 'Regular Season' : header.season.type === 3 ? 'Playoffs' : 'Preseason'}</dd></div>
               )}
-              {/* Show week if available */}
               {header?.week && (
-                <p><span className="font-medium">Week:</span> {header.week}</p>
+                <div><dt>Week</dt><dd>{header.week}</dd></div>
               )}
-              {/* Only show weather if it has meaningful data */}
               {gameInfo.weather && gameInfo.weather.displayValue && gameInfo.weather.displayValue !== '[object Object]' && (
-                <p><span className="font-medium">Weather:</span> {gameInfo.weather.displayValue}</p>
+                <div><dt>Weather</dt><dd>{gameInfo.weather.displayValue}</dd></div>
               )}
-              {/* Show temperature if available */}
-              {gameInfo.weather && gameInfo.weather.temperature && (
-                <p><span className="font-medium">Temperature:</span> {gameInfo.weather.temperature}°F</p>
+              {gameInfo.weather?.temperature != null && (
+                <div><dt>Temperature</dt><dd>{gameInfo.weather.temperature}°F</dd></div>
               )}
               {gameInfo.officials && Array.isArray(gameInfo.officials) && gameInfo.officials.length > 0 && (
                 <div>
-                  <p className="font-medium">Officials:</p>
-                  <ul className="ml-4">
+                  <dt>Officials</dt>
+                  <dd><ul>
                     {gameInfo.officials.map((official, idx) => (
                       <li key={idx}>
                         {String(official?.position?.name || official?.position || 'Official')}: {String(official?.displayName || official?.name || 'N/A')}
                       </li>
                     ))}
-                  </ul>
+                  </ul></dd>
                 </div>
               )}
-            </div>
-          </div>
+            </dl>
+          </section>
         )}
 
-        {/* Betting Odds / Spreads */}
         {(bettingLines.length > 0 || getSportLower() === 'nfl') && (
-          <div className="flex justify-center">
-            <div className="bg-gray-50 rounded-lg p-4 border border-gray-300 w-full" style={{maxWidth: '400px'}}>
-            <h3 className="text-lg font-semibold mb-3">Pre-Game Betting Lines</h3>
+          <section className="game-detail-panel">
+            <h3 className="game-detail-heading">Pre-Game Betting Lines</h3>
             {bettingLines.length > 0 ? (
-            <div className="space-y-3">
+            <div className="game-odds-providers">
               {bettingLines.map((provider, idx) => (
-                <div key={idx} className="border rounded p-4 bg-white">
-                  <div className="text-sm font-semibold text-gray-700 mb-3">
+                <div key={idx} className="game-odds-provider">
+                  <h4>
                     {provider?.provider?.name || `Sportsbook ${idx + 1}`}
-                  </div>
-                  <div className="space-y-3">
-                    {/* Spread */}
-                    <div className="flex justify-between items-center">
-                      <div>
-                        <div className="text-xs mb-4 text-gray-500 font-medium">Spread</div>
-                        <div className="text-sm text-gray-700 font-medium">{homeTeam?.team?.abbreviation || 'H'}</div>
-                      </div>
-                      <div className="text-lg font-semibold">
+                  </h4>
+                  <div className="game-odds-grid">
+                    <div className="game-odds-item">
+                      <span className="game-detail-caption">Spread · {homeTeam?.team?.abbreviation || 'H'}</span>
+                      <strong>
                         {provider?.spread !== undefined && provider.spread !== null
                           ? provider.spread !== 0 
                             ? (provider.spread > 0 ? '+' : '') + provider.spread 
                             : 'PK'
                           : '-'}
-                      </div>
+                      </strong>
                     </div>
-                    
-                    {/* Over/Under */}
-                    <div className="flex justify-between items-center border-t pt-3">
-                      <div className="text-xs text-gray-500 font-medium">O/U</div>
-                      <div className="text-lg font-semibold">
+                    <div className="game-odds-item">
+                      <span className="game-detail-caption">Over / Under</span>
+                      <strong>
                         {provider?.overUnder !== undefined && provider.overUnder !== null
                           ? provider.overUnder
                           : '-'}
-                      </div>
+                      </strong>
                     </div>
-                    
-                    {/* Moneyline Home */}
-                    <div className="flex justify-between items-center border-t pt-3">
-                      <div>
-                        <div className="text-xs mb-4 text-gray-500 font-medium">Moneyline</div>
-                        <div className="text-sm text-gray-700 font-medium">{homeTeam?.team?.abbreviation || 'H'}</div>
-                      </div>
-                      <div className="text-lg font-semibold">
-                        {provider?.homeTeamOdds?.moneyLine !== undefined
-                          ? (provider.homeTeamOdds.moneyLine > 0 ? '+' : '') + provider.homeTeamOdds.moneyLine
-                          : '-'}
-                      </div>
-                    </div>
-                    
-                    {/* Moneyline Away */}
-                    <div className="flex justify-between items-center">
-                      <div className="text-sm text-gray-700 font-medium">{awayTeam?.team?.abbreviation || 'A'}</div>
-                      <div className="text-lg font-semibold">
-                        {provider?.awayTeamOdds?.moneyLine !== undefined
-                          ? (provider.awayTeamOdds.moneyLine > 0 ? '+' : '') + provider.awayTeamOdds.moneyLine
-                          : '-'}
-                      </div>
+                    <div className="game-odds-item game-odds-moneyline">
+                      <span className="game-detail-caption">Moneyline</span>
+                      <div><span>{homeTeam?.team?.abbreviation || 'H'}</span><strong>
+                        {provider?.homeTeamOdds?.moneyLine != null
+                          ? (provider.homeTeamOdds.moneyLine > 0 ? '+' : '') + provider.homeTeamOdds.moneyLine : '-'}
+                      </strong></div>
+                      <div><span>{awayTeam?.team?.abbreviation || 'A'}</span><strong>
+                        {provider?.awayTeamOdds?.moneyLine != null
+                          ? (provider.awayTeamOdds.moneyLine > 0 ? '+' : '') + provider.awayTeamOdds.moneyLine : '-'}
+                      </strong></div>
                     </div>
                   </div>
                 </div>
               ))}
             </div>
             ) : (
-              <p className="text-sm text-gray-600">No betting lines are currently available for this NFL game.</p>
+              <p className="game-detail-empty">No betting lines are currently available for this NFL game.</p>
             )}
-            <p className="text-xs text-gray-500 mt-3">Lines from various sportsbooks. Always verify with official source.</p>
-            </div>
-          </div>
+            <p className="game-odds-disclaimer">Lines from various sportsbooks. Always verify with official source.</p>
+          </section>
         )}
       </div>
 
@@ -894,19 +835,17 @@ function GameDetailsContent({ gameDetails, onClose, sport = 'nfl', colors = { bg
 
         {/* Drives Summary */}
         {drives && drives.current && (
-          <div className="bg-gray-50 rounded-lg p-4">
-            <h3 className="text-lg font-semibold mb-3">Current Drive</h3>
+          <div className="game-detail-panel game-detail-followup">
+            <h3 className="game-detail-heading">Current Drive</h3>
             <div className="text-sm space-y-1">
               {drives.current.team && (
                 <div className="flex items-center mb-2">
-                  {drives.current.team.logo && (
-                    <img 
-                      src={drives.current.team.logo} 
-                      alt={drives.current.team.name || 'Team'} 
-                      className="w-6 h-6 mr-2"
-                      onError={(e) => { e.target.style.display = 'none'; }}
-                    />
-                  )}
+                  <TeamLogo
+                    src={drives.current.team.logo}
+                    teamName={drives.current.team.abbreviation}
+                    alt={drives.current.team.name || 'Team'}
+                    className="w-6 h-6 mr-2"
+                  />
                   <span className="font-medium">{String(drives.current.team.abbreviation || 'Team')} Drive</span>
                 </div>
               )}
@@ -922,18 +861,17 @@ function GameDetailsContent({ gameDetails, onClose, sport = 'nfl', colors = { bg
 
       {/* Recent News */}
       {news?.articles && Array.isArray(news.articles) && news.articles.length > 0 && (
-        <div className="mt-6 bg-gray-50 rounded-lg p-4  border border-gray-300">
-          <h3 className="text-lg font-semibold mb-3">Recent News</h3>
-          <div className="space-y-3">
+        <section className="game-detail-panel game-detail-followup">
+          <h3 className="game-detail-heading">Recent News</h3>
+          <ul className="game-news-list">
             {news.articles.slice(0, 3).map((article, idx) => (
-              <div key={idx} className="border-b border-gray-200 pb-3 last:border-b-0">
-                <h4 className="font-medium text-sm mb-1">
+              <li key={idx}>
+                <h4>
                   {article?.links?.web?.href ? (
                     <a 
                       href={article.links.web.href} 
                       target="_blank" 
                       rel="noopener noreferrer"
-                      className="text-blue-600 hover:text-blue-800"
                     >
                       {article?.headline || 'No Title'}
                     </a>
@@ -941,11 +879,11 @@ function GameDetailsContent({ gameDetails, onClose, sport = 'nfl', colors = { bg
                     <span>{article?.headline || 'No Title'}</span>
                   )}
                 </h4>
-                <p className="text-xs text-gray-600">{article?.description || 'No description available.'}</p>
-              </div>
+                <p>{article?.description || 'No description available.'}</p>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
       )}
     </div>
   );

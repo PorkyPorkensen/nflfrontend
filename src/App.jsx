@@ -20,16 +20,21 @@ import NHLPlayerStats from './leagues/nhl/NHLPlayerStats';
 import MLBTeamPage from './leagues/mlb/MLBTeamPage';
 import MLBPlayerStats from './leagues/mlb/MLBPlayerStats';
 import { AuthProvider } from './firebase/AuthContext';
+import { CognitoAuthProvider } from './auth/CognitoAuthProvider';
 import { FEATURES } from './config/features';
+import { cognitoConfigured, predictionsEnabled } from './config/auth';
+import Predictions from './components/Predictions';
 
 export default function App() {
+  const Provider = cognitoConfigured ? CognitoAuthProvider : AuthProvider;
   return (
-    <AuthProvider>
+    <Provider>
       <Router>
         <Routes>
           <Route path="/" element={<Layout />}>
             {/* Home route - League selector */}
             <Route index element={<Home />} />
+            {predictionsEnabled && <Route path="predictions" element={<Predictions />} />}
             
             {/* NFL routes */}
             <Route path="nfl">
@@ -73,6 +78,6 @@ export default function App() {
           </Route>
         </Routes>
       </Router>
-    </AuthProvider>
+    </Provider>
   );
 }

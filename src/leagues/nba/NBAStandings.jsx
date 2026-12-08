@@ -1,3 +1,4 @@
+import TeamLogo from "../../components/TeamLogo";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import NBAGamesHeader from './NBAGamesHeader';
@@ -55,7 +56,7 @@ export default function NBAStandings() {
               name: entry.team.displayName,
               location: entry.team.location,
               abbreviation: entry.team.abbreviation,
-              logo: entry.team.logos[0]?.href,
+              logo: entry.team.logos?.[0]?.href,
               conference: conf.name,
               conferenceAbbr: conf.abbreviation,
               division: division,
@@ -232,13 +233,11 @@ export default function NBAStandings() {
                             </div>
                             
                             {/* Team Logo */}
-                            {team.logo && (
-                              <img 
-                                src={team.logo} 
-                                alt={`${team.name} logo`}
-                                className="w-10 h-10 mr-4 rounded-full"
-                              />
-                            )}
+                            <TeamLogo
+                              src={team.logo}
+                              alt={`${team.name} logo`}
+                              className="w-10 h-10 mr-4 rounded-full"
+                            />
                             
                             {/* Team Info */}
                             <div className="flex-1 min-w-0 mr-2">
@@ -324,13 +323,11 @@ export default function NBAStandings() {
                     </div>
                     
                     {/* Team Logo */}
-                    {team.logo && (
-                      <img 
-                        src={team.logo} 
-                        alt={`${team.name} logo`}
-                        className="w-10 h-10 mr-4 rounded-full"
-                      />
-                    )}
+                    <TeamLogo
+                      src={team.logo}
+                      alt={`${team.name} logo`}
+                      className="w-10 h-10 mr-4 rounded-full"
+                    />
                     
                     {/* Team Info */}
                     <div className="flex-1 min-w-0 mr-2">

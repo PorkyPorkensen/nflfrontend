@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useAuth } from '../firebase/AuthContext';
+import { useAuth } from '../auth/AuthContext';
 import { API_ENDPOINTS, makeAuthenticatedRequest } from '../config/api';
 import useCurrentSeason from '../hooks/useCurrentSeason';
 
@@ -69,10 +69,8 @@ const Leaderboard = () => {
 
       if (response.ok) {
         const result = await response.json();
-        // console.log('🎯 Seeded results processed successfully!');
-        // console.log('📊 Result:', result);
         
-        alert(`✅ Seeded scoring processed!\n\n${result.message}\n\n${result.results_count} games found.\n\nLeaderboard will show updated scores.`);
+        alert(`Seeded scoring processed!\n\n${result.message}\n\n${result.results_count} games found.\n\nLeaderboard will show updated scores.`);
         
         // Refresh leaderboard to show updated scores
         fetchLeaderboard();
@@ -81,7 +79,7 @@ const Leaderboard = () => {
       }
     } catch (error) {
       // console.error('Error processing seeded results:', error);
-      alert('❌ Error processing seeded results. Check the console for details.');
+      alert('Error processing seeded results. Check the console for details.');
     } finally {
       setProcessingResults(false);
     }
@@ -97,9 +95,6 @@ const Leaderboard = () => {
   };
 
   const getRankIcon = (position) => {
-    if (position === 1) return '🥇';
-    if (position === 2) return '🥈';
-    if (position === 3) return '🥉';
     return `#${position}`;
   };
 
@@ -166,7 +161,7 @@ const Leaderboard = () => {
     return (
       <div className="mt-6 bg-blue-50 rounded-lg p-6 border border-blue-200">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-xl font-bold text-blue-900">🎯 Simulated Results for Scoring Test</h3>
+          <h3 className="text-xl font-bold text-blue-900">Simulated Results for Scoring Test</h3>
           <button
             onClick={() => setSimulatedResults(null)}
             className="text-blue-700 hover:text-blue-900 font-medium text-sm"
@@ -236,21 +231,21 @@ const Leaderboard = () => {
           <div className="max-w-md mx-auto">
             <div className="bg-white border-4 border-purple-400 rounded-lg p-6 shadow-lg">
               <div className="text-center mb-4">
-                <h5 className="text-lg font-bold text-purple-700">🏆 SUPER BOWL</h5>
+                <h5 className="text-lg font-bold text-purple-700">SUPER BOWL</h5>
               </div>
               <div className="space-y-3">
                 <div className={`flex items-center p-3 rounded-lg ${results.superBowl.winner?.id === results.superBowl.home?.id ? 'bg-yellow-100 border-2 border-yellow-400' : 'bg-gray-50'}`}>
                   <img src={results.superBowl.home?.logo} alt={results.superBowl.home?.name} className="w-8 h-8 mr-3" />
                   <span className="text-lg font-bold">{results.superBowl.home?.abbreviation}</span>
                   {results.superBowl.winner?.id === results.superBowl.home?.id && (
-                    <span className="ml-auto text-yellow-600 font-bold text-xl">🏆 CHAMPION</span>
+                    <span className="ml-auto text-yellow-600 font-bold text-xl">CHAMPION</span>
                   )}
                 </div>
                 <div className={`flex items-center p-3 rounded-lg ${results.superBowl.winner?.id === results.superBowl.away?.id ? 'bg-yellow-100 border-2 border-yellow-400' : 'bg-gray-50'}`}>
                   <img src={results.superBowl.away?.logo} alt={results.superBowl.away?.name} className="w-8 h-8 mr-3" />
                   <span className="text-lg font-bold">{results.superBowl.away?.abbreviation}</span>
                   {results.superBowl.winner?.id === results.superBowl.away?.id && (
-                    <span className="ml-auto text-yellow-600 font-bold text-xl">🏆 CHAMPION</span>
+                    <span className="ml-auto text-yellow-600 font-bold text-xl">CHAMPION</span>
                   )}
                 </div>
               </div>
@@ -353,7 +348,6 @@ const Leaderboard = () => {
           </>
         ) : (
           <div className="text-center py-12">
-            <div className="text-6xl mb-4">🏆</div>
             <h3 className="text-lg font-medium text-gray-900 mb-2">No brackets submitted yet</h3>
             <p className="text-gray-500">Be the first to submit your bracket predictions!</p>
           </div>

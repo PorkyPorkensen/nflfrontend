@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useAuth } from '../firebase/AuthContext';
+import { useAuth } from '../auth/AuthContext';
 import { API_ENDPOINTS, makeAuthenticatedRequest } from '../config/api';
 
 const BracketSubmission = ({ bracketData, season, onClose, onSuccess }) => {
@@ -160,7 +160,6 @@ const BracketSubmission = ({ bracketData, season, onClose, onSuccess }) => {
           </button>
           
           <div className="text-center">
-            <div className="text-6xl mb-4">🏆</div>
             <h2 className="text-2xl font-bold text-green-600 mb-2">Bracket Submitted!</h2>
             <p className="text-gray-600 mb-4">
               Your bracket "{bracketName}" has been saved successfully.
@@ -216,7 +215,7 @@ const BracketSubmission = ({ bracketData, season, onClose, onSuccess }) => {
                 className="px-3 py-2 bg-gray-100 text-gray-700 border border-gray-300 rounded-md hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm whitespace-nowrap"
                 title="Generate random name"
               >
-                🎲 Random
+                Random
               </button>
             </div>
             {bracketName.length > 15 && (
@@ -227,7 +226,7 @@ const BracketSubmission = ({ bracketData, season, onClose, onSuccess }) => {
               </p>
             )}
             <p className="text-xs text-gray-500 mt-1">
-              Can't think of a name? Use the random generator! 🎲
+              Can't think of a name? Use the random generator!
             </p>
           </div>
 
@@ -250,7 +249,7 @@ const BracketSubmission = ({ bracketData, season, onClose, onSuccess }) => {
           {!canSubmit && (
             <div className="mb-4 p-4 bg-orange-50 border border-orange-200 rounded-lg">
               <p className="text-sm text-orange-800 font-roboto-condensed">
-                ⚠️ <strong>Bracket Limit:</strong> You already have {seasonBrackets.length} bracket{seasonBrackets.length !== 1 ? 's' : ''} submitted for {season}.
+                <strong>Bracket Limit:</strong> You already have {seasonBrackets.length} bracket{seasonBrackets.length !== 1 ? 's' : ''} submitted for {season}.
                 You can only submit one bracket per season. Visit your brackets page to delete your existing bracket first.
               </p>
             </div>
@@ -260,7 +259,7 @@ const BracketSubmission = ({ bracketData, season, onClose, onSuccess }) => {
           {isAdmin && (
             <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
               <p className="text-sm text-blue-800 font-roboto-condensed">
-                👑 <strong>Admin Mode:</strong> You can submit unlimited brackets for testing purposes.
+                <strong>Admin Mode:</strong> You can submit unlimited brackets for testing purposes.
               </p>
             </div>
           )}

@@ -1,3 +1,4 @@
+import TeamLogo from "../../components/TeamLogo";
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import useCurrentSeason from '../../hooks/useCurrentSeason';
@@ -184,12 +185,11 @@ export default function MLBTeamPage() {
             
             <div className="flex items-start gap-6">
               {/* Team Logo */}
-              {teamData?.logo && (
-                <img
+              {teamData && (
+                <TeamLogo
                   src={teamData.logo}
                   alt={teamData.displayName}
                   className="w-32 h-32 md:w-40 md:h-40 rounded-lg object-contain p-4"
-                  onError={(e) => { e.target.style.display = 'none'; }}
                 />
               )}
               

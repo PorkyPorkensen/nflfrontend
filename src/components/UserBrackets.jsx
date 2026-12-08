@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useAuth } from '../firebase/AuthContext';
+import { useAuth } from '../auth/AuthContext';
 import { API_ENDPOINTS, makeAuthenticatedRequest } from '../config/api';
 
 const UserBrackets = ({ refreshTrigger = 0 }) => {
@@ -147,7 +147,7 @@ const UserBrackets = ({ refreshTrigger = 0 }) => {
         {/* Super Bowl */}
         {predictions.superBowl?.winner && (
           <div className="mb-6">
-            <h5 className="text-md font-semibold text-yellow-600 mb-3">🏆 Super Bowl Champion</h5>
+            <h5 className="text-md font-semibold text-yellow-600 mb-3">Super Bowl Champion</h5>
             <div className="flex flex-col items-center bg-yellow-100 p-4 rounded-lg">
               <img 
                 src={predictions.superBowl.winner.logo} 
@@ -292,7 +292,6 @@ const UserBrackets = ({ refreshTrigger = 0 }) => {
     return (
       <div className="max-w-4xl mx-auto p-6">
         <div className="text-center py-12 bg-gray-50 rounded-lg">
-          <div className="text-6xl mb-4">📋</div>
           <h3 className="text-xl font-semibold text-gray-600 mb-2">No Brackets Yet</h3>
           <p className="text-gray-500">You haven't submitted any playoff brackets yet.</p>
         </div>
@@ -336,7 +335,7 @@ const UserBrackets = ({ refreshTrigger = 0 }) => {
                       className="bg-red-600 hover:bg-red-900 text-white px-3 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
                       title="Delete this bracket"
                     >
-                      {deletingBracket === bracket.id ? '⏳' : '🗑️'}
+                      {deletingBracket === bracket.id ? 'Deleting...' : 'Delete'}
                     </button>
                     
                     {/* Score Badge */}

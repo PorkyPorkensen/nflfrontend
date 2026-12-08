@@ -80,4 +80,4 @@ export const config = {
   apiBaseUrl: API_BASE_URL,
 };
 
-console.log('🚀 API Configuration:', config);
+console.log('API Configuration:', config);

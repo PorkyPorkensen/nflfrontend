@@ -3,7 +3,7 @@ import Confetti from "react-confetti";
 import html2canvas from "html2canvas";
 import BracketSubmission from "./BracketSubmission";
 import UserBrackets from "./UserBrackets";
-import { useAuth } from '../firebase/AuthContext';
+import { useAuth } from '../auth/AuthContext';
 import { API_ENDPOINTS } from '../config/api';
 import useCurrentSeason from '../hooks/useCurrentSeason';
 
@@ -232,7 +232,6 @@ const ChampionshipModal = ({ isOpen, champion, bracketState, season, onClose, on
         </button>
         {/* Celebration Header */}
         <div id="bracket-celebration-capture" className="text-center mb-6">
-          <div className="text-6xl mb-4">🏆</div>
           <h2 className="text-3xl font-bold text-gray-800 mb-2 font-oswald">
             Congratulations!
           </h2>
@@ -275,7 +274,7 @@ const ChampionshipModal = ({ isOpen, champion, bracketState, season, onClose, on
             onClick={handleDownloadBracket}
             className="px-3 py-2 md:px-6 md:py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
           >
-            📥 Download Bracket
+            Download Bracket
           </button>
         </div>
       </div>
@@ -766,7 +765,7 @@ export default function BracketMaker() {
               onClick={() => setShowChampionModal(true)}
               className="bg-yellow-500 hover:bg-yellow-600 text-white px-6 py-3 rounded-lg font-bold text-lg shadow-lg transition-colors flex items-center mx-auto"
             >
-              🏆 View Championship Celebration
+              View Championship Celebration
             </button>
           </div>
         )}
@@ -788,7 +787,7 @@ export default function BracketMaker() {
               onClick={clearBracket}
               className="px-4 py-2 bg-red-600 md:mx-0 mx-auto w-42 hover:bg-red-700 text-white rounded-lg font-semibold transition-colors flex items-center space-x-2"
             >
-              <span>🗑️</span>
+              <span>Delete</span>
               <span>Clear All</span>
             </button>
           </div>
@@ -894,7 +893,7 @@ export default function BracketMaker() {
             <div className="border-l-4 border-yellow-500 pl-4 bg-gradient-to-r from-yellow-50 to-yellow-100 rounded-r-lg p-3">
               <h4 className="font-medium text-yellow-700 mb-2 flex items-center font-oswald">
 
-                🏆 Super Bowl
+                Super Bowl
               </h4>
               <GameCard
                 game={{ home: bracketState.superBowl.afc, away: bracketState.superBowl.nfc, winner: bracketState.superBowl.winner }}
