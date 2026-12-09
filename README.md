@@ -21,6 +21,15 @@ the app client as both a callback and a sign-out URL (with a trailing slash),
 and the client must have a managed login style assigned. Existing Firebase
 accounts do not migrate; users create new Cognito accounts.
 
+The Android (Capacitor) app wraps the same production build. Its WebView origin
+is `https://localhost`, so that origin must also be registered on the app
+client as a callback and sign-out URL and allowed in the predictions API CORS,
+and `capacitor.config.json` allowlists the Cognito login domain for WebView
+navigation. Email sign-in works in the app; Google blocks OAuth inside
+embedded WebViews, so Google sign-in requires a native browser flow (Custom
+Tabs with a deep-link redirect and a dedicated mobile app client) before a
+store release.
+
 The predictions page and nav link appear whenever Cognito is configured and
 `VITE_PREDICTIONS_API_URL` is also set. The production predictions API requires
 the live app client's tokens and only allows the production origins in CORS.

@@ -1,5 +1,10 @@
 {
   "appId": "com.mitch.sportsync",
   "appName": "SportSync",
-  "webDir": "dist"
+  "webDir": "dist",
+  "server": {
+    "allowNavigation": [
+      "us-east-1iyndiilch.auth.us-east-1.amazoncognito.com"
+    ]
+  }
 }
